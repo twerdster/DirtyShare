@@ -36,6 +36,17 @@ def finish(process, timeout=8):
     return process.returncode, output, errors.decode()
 
 
+def reap(process):
+    if process.poll() is None:
+        process.kill()
+        process.communicate(timeout=5)
+
+
+# 32 KiB: large enough to be a realistic frame, small enough to remain queued
+# in default loopback socket buffers while the peer deliberately reads late.
+LATE_PAYLOAD = bytes(range(256)) * 128
+
+
 def wire(payload):
     return b"DS01" + struct.pack("<I", len(payload)) + payload
 
@@ -55,10 +66,31 @@ def read_frame(peer):
     return exact(struct.unpack("<I", header[4:])[0])
 
 
-def wait_queued(peer, count):
-    """Wait until count bytes are queued at peer without consuming them."""
-    while len(peer.recv(count, socket.MSG_PEEK)) < count:
-        select.select([peer], [], [], 5)
+def wait_queued(peer, count, timeout=5):
+    """Wait until count bytes are queued at peer without consuming them.
+
+    Bounded by an absolute monotonic deadline: a short queued prefix stays
+    readable, so select alone would spin forever, and EOF is reported
+    explicitly instead of being re-polled.
+    """
+    deadline = time.monotonic() + timeout
+    queued = 0
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise AssertionError("only %d of %d bytes queued after %.1f s"
+                                 % (queued, count, timeout))
+        readable, _, _ = select.select([peer], [], [], remaining)
+        if not readable:
+            continue
+        data = peer.recv(count, socket.MSG_PEEK)
+        if not data:
+            raise EOFError("peer closed with 0 of %d bytes queued" % count)
+        queued = len(data)
+        if queued >= count:
+            return
+        # The prefix remains readable; back off briefly rather than spin.
+        time.sleep(min(0.01, max(0.0, deadline - time.monotonic())))
 
 
 def connected_pair():
@@ -226,6 +258,7 @@ class CLITests(unittest.TestCase):
                 [sys.executable, "-m", "dshare", "send", endpoint, "--file", str(source),
                  *arguments],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=environment)
+            self.addCleanup(reap, process)
             peer, _ = server.accept()
         peer.settimeout(5)
         return process, peer
@@ -233,7 +266,9 @@ class CLITests(unittest.TestCase):
     def test_send_survives_unread_peer_message_when_peer_reads_late(self):
         # Deterministic worst case: the peer reads only after the CLI exited.
         # Before the fix this lost the frame to ECONNRESET in 20/20 local runs.
-        payload = bytes(range(256)) * 2048
+        # The whole frame must sit in socket buffers until the peer reads, so
+        # keep it small enough for conservative default buffer sizes.
+        payload = LATE_PAYLOAD
         process, peer = self.send_file(payload)  # default bound
         with peer:
             peer.sendall(wire(b'{"cmd":"acquire"}'))
@@ -243,6 +278,74 @@ class CLITests(unittest.TestCase):
         self.assertEqual(code, 0, errors)
         self.assertIn("did not close within 1000 ms", errors)
         self.assertIn("Delivery is unconfirmed", errors)
+
+    def test_send_listen_survives_unread_peer_message_when_peer_reads_late(self):
+        # The original trial role: `send --listen --file`, and a controller
+        # that connects, sends its request first and reads the result later.
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        source = Path(directory.name) / "frame.bin"
+        source.write_bytes(LATE_PAYLOAD)
+        probe, endpoint = listener()
+        address = probe.getsockname()
+        probe.close()
+        environment = dict(os.environ, PYTHONPATH=str(ROOT / "bindings/python"))
+        process = subprocess.Popen(
+            [sys.executable, "-m", "dshare", "send", endpoint, "--listen", "--file",
+             str(source)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=environment)
+        self.addCleanup(reap, process)
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                peer = socket.create_connection(address, timeout=1)
+                break
+            except OSError:
+                if time.monotonic() >= deadline or process.poll() is not None:
+                    raise
+                time.sleep(0.02)
+        peer.settimeout(5)
+        with peer:
+            peer.sendall(wire(b'{"cmd":"acquire","n":1}'))
+            code, _, errors = finish(process)
+            self.assertEqual(read_frame(peer), LATE_PAYLOAD)
+            self.assertEqual(peer.recv(1), b"")
+        self.assertEqual(code, 0, errors)
+        self.assertIn("did not close within 1000 ms", errors)
+
+    def test_teardown_interrupted_reads_respect_bound(self):
+        # Repeated InterruptedError must not evade the absolute expiry,
+        # including a zero bound. Old code retried without checking it.
+        for bound in (0, 200):
+            with self.subTest(close_wait_ms=bound):
+                client, peer = connected_pair()
+                with peer:
+                    channel = dshare.Channel._from_socket(client)
+                    fake = InterruptingSocket(channel._socket)
+                    channel._socket = fake
+                    started = time.monotonic()
+                    self.assertEqual(channel._finish_after_send(bound), (False, 0))
+                    self.assertLess(time.monotonic() - started, 2)
+                    self.assertLessEqual(fake.calls, 1 if bound == 0 else 100)
+                    self.assertEqual(peer.recv(1), b"")  # half-closed, then closed
+                    with self.assertRaises(dshare.Error):
+                        channel.send(b"x")
+
+    def test_wait_queued_helper_is_bounded(self):
+        client, peer = connected_pair()
+        with client, peer:
+            client.sendall(b"abc")  # a short prefix stays readable
+            started = time.monotonic()
+            with self.assertRaisesRegex(AssertionError, "only 3 of 14"):
+                wait_queued(peer, 14, timeout=0.3)
+            self.assertLess(time.monotonic() - started, 2)
+            client.sendall(b"x" * 11)
+            wait_queued(peer, 14)
+            self.assertEqual(len(peer.recv(14)), 14)
+            client.close()
+            started = time.monotonic()
+            with self.assertRaises(EOFError):
+                wait_queued(peer, 1)
+            self.assertLess(time.monotonic() - started, 2)
 
     def test_send_returns_when_peer_closes_and_minus_one_waits(self):
         process, peer = self.send_file(b"result", "--close-wait-ms", "-1")
@@ -276,13 +379,20 @@ class CLITests(unittest.TestCase):
                     peer.sendall(wire(b"telemetry" * 100))
             except OSError:
                 pass
-        with peer:
-            thread = threading.Thread(target=pump, daemon=True)
+        thread = threading.Thread(target=pump, daemon=True)
+        try:
             thread.start()
             self.assertEqual(read_frame(peer), b"payload")
             code, _, errors = finish(process)
+        finally:
             stop.set()
-            thread.join(5)
+            try:
+                peer.shutdown(socket.SHUT_RDWR)  # wakes a blocked sendall
+            except OSError:
+                pass
+            thread.join(7)
+            peer.close()
+        self.assertFalse(thread.is_alive(), "continuous-pump worker did not terminate")
         self.assertEqual(code, 0, errors)
         self.assertIn("did not close within 300 ms", errors)
 
@@ -304,24 +414,6 @@ class CLITests(unittest.TestCase):
         self.assertEqual(code, 1, errors)
         self.assertIn("message was sent, but the connection failed", errors)
         self.assertIn("may not have read the message", errors)
-
-    def test_teardown_interrupted_reads_respect_bound(self):
-        # Repeated InterruptedError must not evade the absolute expiry,
-        # including a zero bound. Old code retried without checking it.
-        for bound in (0, 200):
-            with self.subTest(close_wait_ms=bound):
-                client, peer = connected_pair()
-                with peer:
-                    channel = dshare.Channel._from_socket(client)
-                    fake = InterruptingSocket(channel._socket)
-                    channel._socket = fake
-                    started = time.monotonic()
-                    self.assertEqual(channel._finish_after_send(bound), (False, 0))
-                    self.assertLess(time.monotonic() - started, 2)
-                    self.assertLessEqual(fake.calls, 1 if bound == 0 else 100)
-                    self.assertEqual(peer.recv(1), b"")  # half-closed, then closed
-                    with self.assertRaises(dshare.Error):
-                        channel.send(b"x")
 
     def test_close_wait_validation(self):
         result = command("send", "tcp://127.0.0.1:1", "x", "--close-wait-ms", "-2")

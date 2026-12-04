@@ -9,7 +9,7 @@ Checked 4 December 2026 on macOS 15.1.1, Apple M3 Max, Apple Clang 16.0.0 and CM
 | Native Python binding suite | 8 cases passed, zero skips | Explicit ctypes request/reply and resource/error behavior; C++↔Python and Rust↔Python exchange |
 | Standalone protocol suite | 3 cases passed | Pure Python wire example interoperates with native library; valid fragmented frames and oversized-length rejection |
 | Default Python backend | 16 cases passed, zero skips | Pure/native interoperability in both directions, no-native-library operation, framing, bounds, polling and deadlines |
-| CLI suite | 15 cases passed | Help, text/binary/hex/base64, file/stdin sources, raw output, multi-message receive, preserving existing output on failed receive, and one-shot send teardown (peer-sends-first, late reader, continuous sender, peer reset, 0/finite/-1 close-wait, interrupted reads honoring the bound) |
+| CLI suite | 17 cases passed | Help, text/binary/hex/base64, file/stdin sources, raw output, multi-message receive, preserving existing output on failed receive, and one-shot send teardown (peer-sends-first, late reader as connector and as `--listen`, continuous sender, peer reset, 0/finite/-1 close-wait, interrupted reads honoring the bound) and a bounded readiness-helper check |
 | Web suite | 8 cases passed | Real TCP channel lifecycle, bidirectional 1 MiB echo, HTTP token/Host/Origin guards, bounds, static-file containment and startup/echo without reverse DNS |
 | Installed wheel suite | 4 cases passed | Isolated installation outside checkout; imports, assets, CLI binary send/receive and packaged web echo without native paths |
 | Distribution build and Twine check | Passed | Portable wheel and source archive build; metadata/readme checks pass; no publishing performed |
@@ -17,7 +17,7 @@ Checked 4 December 2026 on macOS 15.1.1, Apple M3 Max, Apple Clang 16.0.0 and CM
 | Cargo examples | Passed | Rust sender and receiver compile; they are exercised by the binding suite above |
 | CMake install/export consumer | Passed | Separate C++ project finds the installed package and headers, links dshare::dshare, and runs against the installed shared library |
 
-Total: **70 integration cases** (61 originally, plus 1 web DNS-denial case and 8 CLI teardown cases). Binary payloads include embedded NUL and non-UTF-8 bytes. Interoperability cases use actual executables and loopback TCP connections.
+Total: **72 integration cases** (61 originally, plus 1 web DNS-denial case and 10 CLI teardown/helper cases). Binary payloads include embedded NUL and non-UTF-8 bytes. Interoperability cases use actual executables and loopback TCP connections.
 
 Native-build command outputs are stored in `build/verification.json`; current CLI/web/source checks are in `build/cli-web-verification.json`, and distribution hashes and installed results are in `build/package-verification.json`. CTest retains `build/Testing/Temporary/LastTest.log`. The install smoke test lives under `build/consumer-smoke/`, with the staged installation under `build/install-smoke/`. These generated build artifacts are ignored by Git.
 
@@ -52,6 +52,8 @@ A practical trial found that `dirtyshare send` exited 0 while a peer that had se
 Rerun for this change on macOS (Python 3.14): CTest core 16, default backend 16 (native library built, zero skips), protocol 3, CLI 14, web 8 and installed wheel 4, all passing. In the native binding suite, the 4 explicit ctypes cases passed. Its 4 C++/Rust cross-language cases were skipped because their example executables were not built; this change does not touch them. Twine, Cargo and the CMake consumer were not rerun.
 
 Review follow-up: the teardown loop retried `InterruptedError` from `recv_into` without checking its absolute expiry, so repeated interrupted reads could evade a finite bound, including 0. Python normally retries EINTR itself, so this is a narrow contract hole. Interrupted reads now fall through to the expiry check. A regression substitutes a socket whose reads are always interrupted and caps calls, so old code fails promptly instead of hanging: against the previous teardown it failed both the 0 and 200 ms cases in 7 ms; the corrected code returns within the bound. Wording now states that `0` makes at most one nonblocking read of up to 64 KiB rather than draining all queued bytes.
+
+Test-harness follow-up: `wait_queued` could spin forever when MSG_PEEK kept returning a short prefix or EOF; a socket timeout does not bound repeatedly readable data. It now has an absolute monotonic deadline and raises on EOF. Run in a subprocess against a stuck peer, the old helper was still running when killed at 4 s for both cases, while the new one failed in 1.0 s (prefix) and immediately (EOF). Late-reader cases now use 32 KiB rather than 512 KiB, so they do not depend on large OS socket buffers. A new case covers the original `send --listen` role with a peer that sends first and reads late; both late-reader cases failed with `ConnectionResetError` against the pre-fix CLI. The continuous-pump worker is stopped in `finally` and asserted to have terminated, and spawned CLI processes are reaped on failure.
 
 ## Browser and package verification
 
