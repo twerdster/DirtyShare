@@ -9,6 +9,7 @@ import mimetypes
 from pathlib import Path
 import secrets
 import socket
+from socketserver import TCPServer
 import threading
 import time
 from urllib.parse import unquote, urlsplit
@@ -221,6 +222,12 @@ class Gateway(ThreadingHTTPServer):
         self.authorities = {"127.0.0.1:%d" % port, "localhost:%d" % port}
         self.origins = {"http://" + authority for authority in self.authorities}
         self.url = "http://127.0.0.1:%d/" % port
+
+    def server_bind(self):
+        # HTTPServer resolves a display name with getfqdn(), which can block on
+        # system DNS even for loopback. This local gateway needs only its address.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
     def server_close(self):
         self.state.close_all()

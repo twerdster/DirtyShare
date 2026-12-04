@@ -100,12 +100,43 @@ print(dirtyshare.__version__)
         process = subprocess.Popen([str(self.cli), 'web', '--port', '0', '--no-browser'],
                                    cwd=self.work, env=self.environment, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE, text=True)
+        lines = queue.Queue()
+        reader = threading.Thread(target=lambda: lines.put(process.stdout.readline()), daemon=True)
+        reader.start()
+
+        def stop():
+            if process.poll() is None:
+                process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+            reader.join(timeout=5)
+
         try:
-            lines = queue.Queue()
-            threading.Thread(target=lambda: lines.put(process.stdout.readline()), daemon=True).start()
-            line = lines.get(timeout=10)
-            match = re.search(r'http://127\.0\.0\.1:\d+/', line)
-            self.assertIsNotNone(match, line)
+            line = ''
+            try:
+                line = lines.get(timeout=10)
+                match = re.search(r'http://127\.0\.0\.1:\d+/', line)
+                if match is None:
+                    raise ValueError('startup output did not contain the web URL')
+            except (queue.Empty, ValueError) as error:
+                status = process.poll()
+                stop()
+                # Reap the child and join its reader before draining either pipe.
+                # communicate() here would race the active stdout reader.
+                output = line
+                if not reader.is_alive():
+                    while not lines.empty():
+                        output += lines.get_nowait()
+                    output += process.stdout.read()
+                else:
+                    output += '<stdout reader did not stop>'
+                errors = process.stderr.read()
+                reason = 'no startup line within 10 seconds' if isinstance(error, queue.Empty) else str(error)
+                self.fail('Web startup failed: %s; status before cleanup=%r, final=%r; stdout=%r; stderr=%r'
+                          % (reason, status, process.returncode, output, errors))
             url = match.group(0)
             with urllib.request.urlopen(url, timeout=5) as response:
                 html = response.read().decode()
@@ -122,10 +153,7 @@ print(dirtyshare.__version__)
                 result = json.load(response)
             self.assertEqual(base64.b64decode(result['data_base64']), payload.encode())
         finally:
-            process.terminate()
-            try: process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill(); process.wait(timeout=5)
+            stop()
             process.stdout.close(); process.stderr.close()
 
 

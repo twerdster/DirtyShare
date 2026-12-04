@@ -14,6 +14,7 @@ Initial v0.1 development scope; no tagged release or compatibility guarantee yet
 - Default standard-library Python backend with no required native binary; existing `dshare` imports remain compatible alongside `dirtyshare`.
 - One local-install Python distribution with `dirtyshare send`, `recv` and `web` commands; no separate CLI/web extras or runtime dependencies.
 - Local browser page and HTTP bridge with real DS01 TCP transfers, loopback binding, Host/Origin checks, process-local POST token and request/operation limits.
+- Numeric loopback web startup without reverse DNS, plus a real-echo regression and installed-startup failure diagnostics.
 - Standalone standard-library Python protocol client and integration tests.
 - Installable CMake package with the `dshare::dshare` imported target.
 - Protocol, architecture, platform and contribution documentation; Linux/macOS CI configuration.

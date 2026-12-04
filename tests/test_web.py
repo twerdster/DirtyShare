@@ -11,11 +11,35 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "bindings/python"))
 import dshare
 from dshare.web.server import create_server, MAX_BODY, MAX_MESSAGE
+
+
+class WebStartupTests(unittest.TestCase):
+    def test_startup_and_real_echo_do_not_resolve_server_hostname(self):
+        with patch("socket.getfqdn", side_effect=AssertionError("unexpected DNS lookup")):
+            server = create_server(port=0)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=8)
+            try:
+                self.assertEqual(server.server_name, "127.0.0.1")
+                connection.request("POST", "/api/demo", body=json.dumps({"data": "without DNS"}),
+                                   headers={"Content-Type": "application/json",
+                                            "X-DirtyShare-Token": server.token})
+                response = connection.getresponse()
+                result = json.loads(response.read())
+                self.assertEqual(response.status, 200, result)
+                self.assertEqual(base64.b64decode(result["data_base64"]), b"without DNS")
+            finally:
+                connection.close()
+                server.shutdown()
+                server.server_close()
+                thread.join(2)
 
 
 class WebTests(unittest.TestCase):
