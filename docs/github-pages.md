@@ -30,3 +30,5 @@ Before committing, reread and synchronize [SUMMARY.md](../SUMMARY.md) and [SKILL
 Verify the workflow's deployment result and the public URL before reporting an update as live. Do not infer deployment success from a push or a configured workflow alone.
 
 Initial deployment was verified on 4 December 2026: [Pages run 47356718907](https://github.com/twerdster/DirtyShare/actions/runs/47356718907) succeeded for aa9410d, the public URL returned HTTP 200, and browser rendering/interaction checks passed. The public GitHub source-install command also worked in a fresh environment.
+
+The quieter layout and four-operation demo were published on 4 December 2026 by [Pages run 47389719453](https://github.com/twerdster/DirtyShare/actions/runs/47389719453), deploying 656eb5c. Five artifact checks, the real Python pair, the exact sender code shown on the page, and desktop/mobile browser interactions passed. The public walkthrough was verified through close; it remains a simulation, with the real TCP example linked alongside it.
