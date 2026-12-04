@@ -270,6 +270,54 @@ class Channel:
             self._pending = None
             return bytes(payload)
 
+    def _finish_after_send(self, timeout_ms):
+        """Internal one-shot CLI teardown; close() is unchanged.
+
+        Half-close, then discard inbound bytes until the peer closes or the
+        bound expires (-1 waits forever). 0 does not wait: it makes at most one
+        nonblocking read of up to 64 KiB, so more queued data can remain and a
+        reset is still possible. Every read attempt, including one interrupted
+        by a signal, is followed by the absolute expiry check, so repeated
+        interruptions cannot extend a finite bound. Closing a TCP socket with
+        unread inbound data can send a reset that discards data the peer has
+        not read yet, including the message just sent. Returns (peer_closed,
+        discarded_bytes) and always closes the channel. A peer reset raises Error(DS_IO) with the OS error as cause.
+        Neither outcome proves that the peer application read or processed
+        anything; only an application acknowledgement can.
+        """
+        timeout_ms = _timeout(timeout_ms)
+        with self._lock:
+            self._check_open()
+            sock = self._socket
+            expires = None if timeout_ms < 0 else time.monotonic() + timeout_ms / 1000
+            scratch = bytearray(65536)
+            discarded = 0
+            try:
+                sock.shutdown(socket.SHUT_WR)
+                while True:
+                    try:
+                        count = sock.recv_into(scratch)
+                    except (InterruptedError, BlockingIOError):
+                        # Never retry without the expiry check below.
+                        count = None
+                    if count == 0:
+                        return True, discarded
+                    if count:
+                        discarded += count
+                    remaining = None if expires is None else expires - time.monotonic()
+                    if remaining is not None and remaining <= 0:
+                        # Also bounds a peer that sends continuously.
+                        return False, discarded
+                    if count is None:
+                        try:
+                            select.select([sock], [], [], remaining)
+                        except InterruptedError:
+                            pass
+            except OSError as exc:
+                raise Error(DS_IO) from exc
+            finally:
+                self._invalidate()
+
     def close(self):
         with self._lock:
             self._invalidate()

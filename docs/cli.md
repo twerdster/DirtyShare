@@ -34,6 +34,19 @@ dirtyshare send tcp://127.0.0.1:9000 "00ff10" --encoding hex
 
 Each invocation sends one message and closes its channel. Send success means the source buffer can be reused, not that the remote application processed the message.
 
+### Closing after one send
+
+`send` does not read messages. If the peer sends something first (for example a command) and the sender simply closed, the operating system could reset the connection because of that unread data, and a reset can discard the sent message before the peer reads it. Practical trials hit this: the CLI exited 0 while the peer got "connection reset".
+
+So after a successful send, the CLI half-closes (the peer sees end-of-stream after the message), discards anything the peer sends, and waits for the peer to close, bounded by `--close-wait-ms` (default 1000):
+
+- The peer closes within the bound: exit 0. Discarded inbound bytes are noted on standard error.
+- The bound expires (peer stays open, or keeps sending): the CLI closes anyway, prints a warning and still exits 0. If the peer sends more after that, a reset is still possible.
+- The connection fails during this wait, for example a reset because the peer closed without reading: exit 1, stating the message was sent but may not have been read.
+- `0` does not wait. After half-closing it makes at most one nonblocking read (up to 64 KiB) of bytes already queued; more queued data can remain, so a reset is still possible. `-1` waits until the peer closes, however long that takes.
+
+A clean close only means the peer closed its end. It does not prove the peer application read, stored or processed the message. When that matters, have the peer reply with an application acknowledgement and use the library, which can both send and receive. Library `close()` is unchanged and closes immediately.
+
 ## Receive bytes
 
 `--format text` is the standard-output default. Other standard-output formats are `raw`, `hex`, `base64` and `json`. `--output PATH` always writes the exact received bytes, independently of `--format`:
@@ -48,7 +61,7 @@ Text, hex, base64 and JSON standard outputs end each message with a newline. Raw
 
 ## Bounds and timeouts
 
-Both commands accept `--max-message-bytes` (default 1 MiB) and `--timeout-ms` (default 5000). A value of `-1` waits indefinitely; `0` polls; a positive value limits each channel operation. It is not a guaranteed whole-process deadline, particularly when receiving multiple messages or reading a local input source.
+Both commands accept `--max-message-bytes` (default 1 MiB) and `--timeout-ms` (default 5000). A value of `-1` waits indefinitely; `0` polls; a positive value limits each channel operation. It is not a guaranteed whole-process deadline, particularly when receiving multiple messages or reading a local input source. `send` can additionally spend up to `--close-wait-ms` waiting for the peer to close (see above).
 
 Messages above the configured bound are rejected. An idle timeout is retryable at the library level; partial-frame failures close the connection and are not automatically replayed. The [protocol](protocol.md) and [architecture](architecture.md) explain these semantics.
 
