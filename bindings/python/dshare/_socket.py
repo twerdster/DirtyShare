@@ -7,6 +7,7 @@ Return-value allocation is not an I/O deadline guarantee.
 """
 import errno
 import ipaddress
+import os
 import select
 import socket
 import struct
@@ -16,6 +17,7 @@ import time
 from ._native import (
     Error, BufferTooSmall, DS_TIMEOUT, DS_BUFFER_SMALL, DS_TOO_LARGE, DS_CLOSED,
     DS_INVALID, DS_IO, DS_UNSUPPORTED, DS_PROTOCOL, _U32_MAX, _u32, _timeout,
+    _endpoint_detail, _size_detail,
 )
 
 _MAGIC = b'DS01'
@@ -43,21 +45,39 @@ def _endpoint(endpoint):
     if not isinstance(endpoint, str) or '\x00' in endpoint:
         raise ValueError('endpoint must be a string without NUL characters')
     if not endpoint.startswith('tcp://'):
-        raise Error(DS_UNSUPPORTED)
+        raise Error(DS_UNSUPPORTED, detail=_endpoint_detail(endpoint, 'only tcp:// is supported'))
     address = endpoint[6:]
     if address.count(':') != 1:
-        raise Error(DS_INVALID)
+        raise Error(DS_INVALID, detail=_endpoint_detail(
+            endpoint, 'separate host and port with exactly one colon'))
     host, port = address.split(':')
     try:
         host = str(ipaddress.IPv4Address(host))
     except ipaddress.AddressValueError:
-        raise Error(DS_UNSUPPORTED) from None
+        raise Error(DS_UNSUPPORTED, detail=_endpoint_detail(
+            endpoint, 'host must be a numeric IPv4 address; names such as localhost '
+            'are not resolved')) from None
+    port_problem = _endpoint_detail(endpoint, 'port must be a decimal number from 1 to 65535')
     if not port or not port.isascii() or not port.isdecimal():
-        raise Error(DS_INVALID)
+        raise Error(DS_INVALID, detail=port_problem)
     port = port.lstrip('0') or '0'
     if len(port) > 5 or not 1 <= int(port) <= 65535:
-        raise Error(DS_INVALID)
+        raise Error(DS_INVALID, detail=port_problem)
     return host, int(port)
+
+
+def _os_error(code):
+    return OSError(code, os.strerror(code))
+
+
+def _connect_detail(action, address, exc):
+    detail = '%s %s:%d failed: %s' % (action, address[0], address[1], exc)
+    if isinstance(exc, ConnectionRefusedError):
+        detail += ('; is the peer listening there yet? Start the listener first; '
+                   'a listener accepts only one peer')
+    elif getattr(exc, 'errno', None) == errno.EADDRINUSE:
+        detail += '; another process or channel is using this port'
+    return detail
 
 
 def _wait(sock, writing, deadline):
@@ -93,7 +113,9 @@ class Channel:
         self._lock = threading.Lock()
         self.max_message_bytes = _u32(max_message_bytes, 'max_message_bytes', positive=True)
         address = _endpoint(endpoint)
-        deadline = _Deadline(_timeout(timeout_ms))
+        timeout_ms = _timeout(timeout_ms)
+        deadline = _Deadline(timeout_ms)
+        action = 'listen on' if listen else 'connect to'
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         except OSError as exc:
@@ -121,17 +143,23 @@ class Channel:
                 status = sock.connect_ex(address)
                 if status != 0:
                     if status not in _CONNECTING:
-                        raise Error(DS_IO)
+                        raise _os_error(status)
                     _wait(sock, True, deadline)
-                    if sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR) != 0:
-                        raise Error(DS_IO)
+                    status = sock.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+                    if status != 0:
+                        raise _os_error(status)
             self._socket = sock
-        except Error:
+        except Error as exc:
             sock.close()
+            if exc.status == DS_TIMEOUT:
+                raise Error(DS_TIMEOUT, detail='%s %s:%d: %s within %d ms' % (
+                    action, address[0], address[1],
+                    'no peer connected' if listen else 'connection not established',
+                    timeout_ms)) from None
             raise
         except OSError as exc:
             sock.close()
-            raise Error(DS_IO) from exc
+            raise Error(DS_IO, detail=_connect_detail(action, address, exc)) from exc
 
     @classmethod
     def _from_socket(cls, sock, *, max_message_bytes=1024 * 1024):
@@ -205,7 +233,8 @@ class Channel:
                     raise Error(DS_CLOSED if exc.status == DS_TIMEOUT else DS_IO) from exc
             except OSError as exc:
                 self._invalidate()
-                raise Error(DS_IO) from exc
+                raise Error(DS_IO, detail='%s failed: %s' % (
+                    'send' if writing else 'receive', exc)) from exc
         return progress
 
     def send(self, data, timeout_ms=5000):
@@ -216,7 +245,8 @@ class Channel:
         except TypeError as exc:
             raise TypeError('data must support the buffer protocol') from exc
         if view.nbytes > min(_U32_MAX, self.max_message_bytes):
-            raise Error(DS_TOO_LARGE)
+            raise Error(DS_TOO_LARGE, detail=_size_detail(
+                view.nbytes, min(_U32_MAX, self.max_message_bytes), False))
         # Validate size before any copy. Contiguous buffers need no copy.
         view = view.cast('B') if view.c_contiguous else memoryview(view.tobytes())
         with self._lock:
@@ -232,11 +262,14 @@ class Channel:
             self._transfer(memoryview(header), False, deadline, 0)
             if header[:4] != _MAGIC:
                 self._invalidate()
-                raise Error(DS_PROTOCOL)
+                # Show only the four magic-position bytes, never payload.
+                raise Error(DS_PROTOCOL, detail=(
+                    'expected magic 44 53 30 31 ("DS01"), received %s; the peer may not '
+                    'be a DirtyShare DS01 endpoint' % header[:4].hex(' ')))
             size = struct.unpack_from('<I', header, 4)[0]
             if size > self.max_message_bytes:
                 self._invalidate()
-                raise Error(DS_TOO_LARGE)
+                raise Error(DS_TOO_LARGE, detail=_size_detail(size, self.max_message_bytes, True))
             self._pending = size
         return self._pending
 

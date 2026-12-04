@@ -8,16 +8,16 @@ Checked 4 December 2026 on macOS 15.1.1, Apple M3 Max, Apple Clang 16.0.0 and CM
 | CTest core suite | 16 cases passed | TCP framing, binary/empty messages, bounds, retained undersized receives, timeout behavior, malformed peers, closure and argument validation |
 | Native Python binding suite | 8 cases passed, zero skips | Explicit ctypes request/reply and resource/error behavior; C++↔Python and Rust↔Python exchange |
 | Standalone protocol suite | 3 cases passed | Pure Python wire example interoperates with native library; valid fragmented frames and oversized-length rejection |
-| Default Python backend | 16 cases passed, zero skips | Pure/native interoperability in both directions, no-native-library operation, framing, bounds, polling and deadlines |
-| CLI suite | 7 cases passed | Help, text/binary/hex/base64, file/stdin sources, raw output, multi-message receive and preserving existing output on failed receive |
-| Web suite | 7 cases passed | Real TCP channel lifecycle, bidirectional 1 MiB echo, HTTP token/Host/Origin guards, bounds and static-file containment |
+| Default Python backend | 25 cases passed, zero skips | Pure/native interoperability in both directions, no-native-library operation, framing, bounds, polling and deadlines; actionable error details (OS cause, endpoint form, sizes, magic bytes only) with unchanged statuses |
+| CLI suite | 10 cases passed | Help, text/binary/hex/base64, file/stdin sources, raw output, multi-message receive, preserving existing output on failed receive, timeout-help wording and actionable setup errors |
+| Web suite | 8 cases passed | Real TCP channel lifecycle, bidirectional 1 MiB echo, HTTP token/Host/Origin guards, bounds, static-file containment and startup/echo without reverse DNS |
 | Installed wheel suite | 4 cases passed | Isolated installation outside checkout; imports, assets, CLI binary send/receive and packaged web echo without native paths |
 | Distribution build and Twine check | Passed | Portable wheel and source archive build; metadata/readme checks pass; no publishing performed |
 | Cargo test | Passed, zero unit cases | Rust crate and documentation-test targets build; this is not extra behavioral coverage |
 | Cargo examples | Passed | Rust sender and receiver compile; they are exercised by the binding suite above |
 | CMake install/export consumer | Passed | Separate C++ project finds the installed package and headers, links dshare::dshare, and runs against the installed shared library |
 
-Total: **61 integration cases**. Binary payloads include embedded NUL and non-UTF-8 bytes. Interoperability cases use actual executables and loopback TCP connections.
+Total: **74 integration cases** (61 originally, plus 1 web DNS-denial case and 12 error-diagnostic cases). Binary payloads include embedded NUL and non-UTF-8 bytes. Interoperability cases use actual executables and loopback TCP connections.
 
 Native-build command outputs are stored in `build/verification.json`; current CLI/web/source checks are in `build/cli-web-verification.json`, and distribution hashes and installed results are in `build/package-verification.json`. CTest retains `build/Testing/Temporary/LastTest.log`. The install smoke test lives under `build/consumer-smoke/`, with the staged installation under `build/install-smoke/`. These generated build artifacts are ignored by Git.
 
@@ -44,6 +44,14 @@ Core tests take an explicit shared-library path through CTest. The binding tests
 ## Poll-test correction
 
 Two initial zero-timeout test assertions assumed a peer send meant bytes were already queued at the receiver. The corrected tests use bounded select/MSG_PEEK readiness checks before asserting polling outcomes; production code was unchanged. The corrected backend suite passed all 16 cases. Initial failure output is preserved in `build/cli-web-initial-failure.json`.
+
+## Error-diagnostics correction
+
+A practical trial hit common setup mistakes whose errors did not say what to fix. A refused connection was reported only as "socket I/O failure", with no OS error attached. `tcp://localhost:...` and a missing `tcp://` gave "unsupported endpoint or transport". Oversized and non-DS01 frames gave no sizes or bytes. The `--timeout-ms` help said "whole-operation", which reads like a whole-process deadline.
+
+Statuses are unchanged. The new backend and CLI cases check that each message names the problem (OS error and `__cause__`, expected endpoint form, sizes, the four received magic bytes) and that payload text and bytes after the magic never appear. All 12 new cases fail against the previous code, and every pre-existing case still passes.
+
+Rerun for this change on macOS (Python 3.14): CTest core 16, default backend 25 (native library built, zero skips), protocol 3, CLI 10, web 8 and installed wheel 4, all passing; backend and CLI repeated 10 times without failure. In the native binding suite, the 4 explicit ctypes cases passed. Its 4 C++/Rust cross-language cases were skipped because their example executables were not built; this change does not touch the C library. A fresh environment with the built wheel installed showed the new CLI messages, each with exit status 1. Twine, Cargo and the CMake consumer were not rerun.
 
 ## Browser and package verification
 

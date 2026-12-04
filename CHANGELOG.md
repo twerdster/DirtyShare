@@ -21,4 +21,6 @@ Initial v0.1 development scope; no tagged release or compatibility guarantee yet
 - Public-registry naming observations and source/wheel installation guidance; PyPI publication remains pending.
 - Published the dedicated GitHub repository and Pages project website, with five static-site checks and verified public rendering. Hosted Ubuntu CI passed; PyPI publication remains pending.
 
+- Python errors explain common setup mistakes without changing statuses: expected endpoint form, OS connect/listen error (also chained as `__cause__`), sizes versus `max_message_bytes`, and only the four bytes received in place of the `DS01` magic. A keyword-only `Error.detail` holds this text. CLI `--timeout-ms` help now describes a per-operation bound, not a whole-process deadline.
+
 Validation results belong in the project summary. Planned shared memory, Windows, ESP32, Android, iPhone and MATLAB work is listed in [the roadmap](docs/roadmap.md), not claimed as delivered here.

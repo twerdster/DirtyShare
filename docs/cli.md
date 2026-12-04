@@ -52,4 +52,13 @@ Both commands accept `--max-message-bytes` (default 1 MiB) and `--timeout-ms` (d
 
 Messages above the configured bound are rejected. An idle timeout is retryable at the library level; partial-frame failures close the connection and are not automatically replayed. The [protocol](protocol.md) and [architecture](architecture.md) explain these semantics.
 
+Error messages name the specific problem where it is known:
+
+- the expected numeric IPv4 endpoint form (`localhost` is not resolved)
+- the OS reason a connect or listen failed, e.g. "Connection refused" when no listener is running yet or it already accepted its one peer
+- message size versus the limit
+- the four bytes received in place of `DS01` when the peer is not speaking DS01
+
+They do not print message contents.
+
 Exit status is 0 for success, 1 for an operation/data error, 2 for argument usage errors and 130 for Ctrl+C. The installed command's `--help` output is the authority for flags. The module entry points are `python3 -m dirtyshare` and compatibility `python3 -m dshare`; package naming and native-interface compatibility are recorded in [naming](naming.md).

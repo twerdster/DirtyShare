@@ -28,10 +28,33 @@ _library_lock = threading.Lock()
 
 
 class Error(RuntimeError):
-    def __init__(self, status, required=0):
+    """A DirtyShare status. status is the stable machine-readable value.
+
+    detail optionally explains this occurrence (endpoint form, sizes, OS
+    error, framing bytes) and is appended to the message. It never contains
+    message payload data. OS failures are also chained as __cause__.
+    """
+    def __init__(self, status, required=0, *, detail=None):
         self.status = status
         self.required = required
-        super().__init__(_STATUS.get(status, "unknown dshare error (%s)" % status))
+        self.detail = detail
+        message = _STATUS.get(status, "unknown dshare error (%s)" % status)
+        super().__init__("%s: %s" % (message, detail) if detail else message)
+
+
+_ENDPOINT_FORM = "expected tcp://A.B.C.D:PORT with a numeric IPv4 address, e.g. tcp://127.0.0.1:7001"
+
+
+def _endpoint_detail(endpoint, problem):
+    shown = endpoint if len(endpoint) <= 80 else endpoint[:77] + "..."
+    return "%s; %s; got %r" % (problem, _ENDPOINT_FORM, shown)
+
+
+def _size_detail(size, maximum, incoming):
+    if incoming:
+        return ("incoming header declares %d bytes; this receiver's max_message_bytes is %d "
+                "(both peers must allow the size)" % (size, maximum))
+    return "message is %d bytes; max_message_bytes is %d" % (size, maximum)
 
 
 class BufferTooSmall(Error):
@@ -103,9 +126,14 @@ class Channel:
         self.max_message_bytes = _u32(max_message_bytes, "max_message_bytes", positive=True)
         if not isinstance(endpoint, str) or "\x00" in endpoint:
             raise ValueError("endpoint must be a string without NUL characters")
-        _check(self._lib.ds_open(endpoint.encode("utf-8"), DS_LISTEN if listen else DS_CONNECT,
-                                self.max_message_bytes, _timeout(timeout_ms),
-                                ctypes.byref(self._handle)))
+        status = self._lib.ds_open(endpoint.encode("utf-8"), DS_LISTEN if listen else DS_CONNECT,
+                                   self.max_message_bytes, _timeout(timeout_ms),
+                                   ctypes.byref(self._handle))
+        if status in (DS_UNSUPPORTED, DS_INVALID):
+            # The C ABI reports only a status; arguments other than the
+            # endpoint were validated above, so point at the endpoint form.
+            raise Error(status, detail=_endpoint_detail(endpoint, "endpoint rejected"))
+        _check(status)
 
     @classmethod
     def connect(cls, endpoint, **options):
@@ -127,7 +155,8 @@ class Channel:
         except TypeError as exc:
             raise TypeError("data must support the buffer protocol") from exc
         if view.nbytes > min(_U32_MAX, self.max_message_bytes):
-            raise Error(DS_TOO_LARGE)
+            raise Error(DS_TOO_LARGE, detail=_size_detail(
+                view.nbytes, min(_U32_MAX, self.max_message_bytes), False))
         payload = view.tobytes()
         with self._lock:
             self._check_open()

@@ -35,7 +35,9 @@ def _count(value):
 def _common(parser):
     parser.add_argument("endpoint", help="numeric IPv4 endpoint, e.g. tcp://127.0.0.1:7001")
     parser.add_argument("--timeout-ms", type=_timeout, default=5000,
-                        help="whole-operation timeout; -1 waits forever (default: 5000)")
+                        help="milliseconds allowed for opening the channel and for each "
+                             "send/receive; 0 polls, -1 waits forever; not a whole-process "
+                             "deadline (default: 5000)")
     parser.add_argument("--max-message-bytes", type=_maximum, default=1048576,
                         help="maximum accepted message size (default: 1048576)")
 
@@ -80,7 +82,9 @@ def _payload(options, argument_parser):
         limit = options.max_message_bytes * (4 if options.encoding != "utf8" else 1) + 4096
         value = sys.stdin.buffer.read(limit + 1)
         if len(value) > limit:
-            raise ValueError("stdin exceeds the input limit")
+            raise ValueError("stdin exceeds the %d-byte input limit for --max-message-bytes %d "
+                             "with --encoding %s" % (limit, options.max_message_bytes,
+                                                     options.encoding))
     elif options.message is not None:
         value = options.message.encode("utf-8")
     else:
@@ -91,7 +95,11 @@ def _payload(options, argument_parser):
         elif options.encoding == "base64":
             value = base64.b64decode(value, validate=True)
     if len(value) > options.max_message_bytes:
-        raise ValueError("message exceeds --max-message-bytes")
+        # --file reads at most one byte past the limit, so its size is a bound.
+        size = ("more than %d" % options.max_message_bytes if options.file
+                else "%d" % len(value))
+        raise ValueError("message is %s bytes; --max-message-bytes is %d"
+                         % (size, options.max_message_bytes))
     return value
 
 
