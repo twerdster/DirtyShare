@@ -6,6 +6,7 @@ Initial v0.1 development scope; no tagged release or compatibility guarantee yet
 
 - Confirmed DirtyShare as the project name and `dirtyshare` as the Python distribution/import and CLI command.
 - Focused the project on small research connections, with an explicit scope, a simulated measurement stream and a roadmap prioritizing MATLAB and ESP32 validation.
+- Added a step-by-step four-operation browser demo and a real Python TCP pair with explicit open/send/receive/close; simplified the website to a restrained documentation layout.
 
 - Original C99 library with a small C ABI for one-peer byte-message channels.
 - POSIX numeric-IPv4 TCP backend, bounded DS01 framing and operation deadlines.

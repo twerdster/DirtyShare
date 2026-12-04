@@ -30,7 +30,7 @@
   <a href="docs/platforms.md"><img src="assets/badges/esp32.svg" alt="ESP32: planned"></a>
 </p>
 
-<p align="center"><a href="#quick-start">Quick start</a> · <a href="#python-api">Python API</a> · <a href="docs/cli.md">CLI</a> · <a href="docs/web.md">Web console</a> · <a href="#optional-native-sdk">Native SDK</a> · <a href="docs/roadmap.md">Roadmap</a></p>
+<p align="center"><a href="#quick-start">Quick start</a> · <a href="#four-operations-demo">Four operations</a> · <a href="#python-api">Python API</a> · <a href="docs/cli.md">CLI</a> · <a href="docs/web.md">Web console</a> · <a href="#optional-native-sdk">Native SDK</a> · <a href="docs/roadmap.md">Roadmap</a></p>
 
 DirtyShare is for the small connections in a research setup: acquisition code sending measurements to an analysis script, a prototype passing results to another language, or a researcher checking what a peer actually sent. Two known programs exchange complete byte messages over TCP on one computer or a trusted lab network.
 
@@ -90,6 +90,29 @@ The web command serves `http://127.0.0.1:8765/` and opens a browser. It uses a l
 [![DirtyShare local web console](docs/images/console-preview.jpg)](docs/web.md)
 
 The [CLI guide](docs/cli.md) covers files, standard input, hex/base64 and output formats. The [web guide](docs/web.md) covers channels, HTTP routes and loopback-only access. Both tools are part of the same install. For repeated measurements on one connection, run the [two-terminal lab example](docs/lab-stream.md).
+
+## Four operations demo
+
+The [interactive walkthrough](https://twerdster.github.io/DirtyShare/#demo) shows each operation beside its Python call. For an actual TCP exchange, run the [two-terminal example](docs/four-operations.md):
+
+```sh
+# Terminal one, from this checkout after installation:
+python3 examples/python/four_operations.py receive
+
+# Terminal two:
+python3 examples/python/four_operations.py send
+```
+
+The sender prints:
+
+```text
+OPEN     tcp://127.0.0.1:9003
+SEND     {"temperature_C":23.4}
+RECEIVE  ACK temperature_C=23.4
+CLOSE    channel released
+```
+
+Python opens a channel with `connect()` or `listen()`, sends with `send()`, receives with `recv()` and closes with `close()`. The example closes explicitly in `finally` and validates the acknowledgement. Its temperature value is simulated; its connection is real TCP.
 
 ## Python API
 

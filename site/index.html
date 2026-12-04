@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Simple connections for research code. Send measurements between scripts and native programs, then inspect them with the included CLI and local console. MATLAB and ESP32 planned.">
-  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="Simple connections for research code. See open, send, receive and close in a four-operation demo, then run the Python example over real TCP.">
+  <meta name="theme-color" content="#ffffff">
   <meta property="og:title" content="DirtyShare — Simple connections for research code">
-  <meta property="og:description" content="Connect acquisition code to analysis scripts. Small byte messages, minimal setup, and tools to see what arrived.">
+  <meta property="og:description" content="Small byte messages between research programs. Four operations, a CLI, and a local console.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://twerdster.github.io/DirtyShare/">
   <meta property="og:image" content="https://twerdster.github.io/DirtyShare/assets/logo.png">
@@ -19,79 +19,111 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="header wrap">
-    <a class="brand" href="#" aria-label="DirtyShare home"><img src="assets/logo.png" width="39" height="45" alt=""><span>DirtyShare</span></a>
-    <nav aria-label="Main navigation"><a href="#research">For research</a><a href="#start">Get started</a><a href="#languages">Languages</a><a class="github-link" href="https://github.com/twerdster/DirtyShare">GitHub</a></nav>
+    <a class="brand" href="#" aria-label="DirtyShare home"><img src="assets/logo.png" width="30" height="34" alt=""><span>DirtyShare</span></a>
+    <nav aria-label="Main navigation"><a href="#demo">Demo</a><a href="#start">Install</a><a href="#languages">Languages</a><a href="https://github.com/twerdster/DirtyShare">GitHub</a></nav>
   </header>
-
   <main id="main">
     <section class="hero wrap">
-      <div class="hero-copy">
-        <div class="release-label"><span></span> OPEN SOURCE · EARLY ALPHA</div>
-        <h1>Research code.<br><em>Connected.</em></h1>
-        <p class="hero-description">Send measurements from acquisition code to analysis scripts. A tiny byte-message API, CLI, and local console help you get the connection working and get back to the experiment.</p>
-        <div class="hero-actions"><a class="button primary" href="#start">Try a connection</a><a class="button secondary" href="https://github.com/twerdster/DirtyShare/blob/main/docs/lab-stream.md">Run the lab example</a></div>
-        <div class="hero-footnote"><span>Python 3.9+</span><span>MIT licensed</span><span>No runtime dependencies</span></div>
-      </div>
-      <div class="hero-art" aria-label="DirtyShare dancing icon, surrounded by the four implemented languages">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="art-caption">LET YOUR DATA DANCE</div>
-        <span class="language-chip chip-c">C <span>native</span></span>
-        <span class="language-chip chip-python">Python <span>stdlib</span></span>
-        <img class="dancer" src="assets/logo.png" alt="The official DirtyShare logo: a dancer in a red suit, pointing upward" width="330" height="330">
-        <span class="language-chip chip-rust">Rust <span>FFI</span></span>
-        <span class="language-chip chip-cpp">C++ <span>RAII</span></span>
-        <span class="art-bottom">One shared wire format. A little rhythm.</span>
-      </div>
+      <p class="eyebrow">A small library for research software</p>
+      <h1>Simple connections for research code.</h1>
+      <p class="hero-description">Send measurements between acquisition code and analysis scripts. Exchange complete byte messages with a small API, and inspect them with the included CLI and local console.</p>
+      <div class="hero-actions"><a class="button primary" href="#demo">Try the four-operation demo</a><a class="button secondary" href="#start">Installation</a></div>
+      <p class="metadata">Early alpha · Python 3.9+ · MIT · No runtime dependencies for Python</p>
     </section>
 
-    <div class="principles wrap" aria-label="Library principles"><div><strong>4</strong><span>operations<br><b>open · send · receive · close</b></span></div><div><strong>1</strong><span>Python package<br><b>library + CLI + local console</b></span></div><div><strong>0</strong><span>runtime dependencies<br><b>with the default Python backend</b></span></div></div>
-
-    <section id="research" class="research-section wrap">
-      <div class="section-heading"><div><p class="eyebrow">FOR THE SMALL CONNECTIONS IN YOUR EXPERIMENT</p><h2>Less setup.<br>More experiment.</h2></div><div class="section-aside"><p>Two known peers, on one computer or a trusted lab network. Choose your payload format and send complete messages.</p></div></div>
-      <div class="workflow-grid">
-        <article class="workflow-card"><p class="eyebrow">ACQUIRE AND ANALYZE</p><h3>Native code to Python.</h3><p>Pass a measurement or a bounded batch from C, C++, or Rust to your analysis script over one persistent connection.</p></article>
-        <article class="workflow-card"><p class="eyebrow">SEE WHAT ARRIVED</p><h3>A test peer, included.</h3><p>Send a known payload from the terminal. Compose text or binary in the local console and inspect received bytes.</p></article>
-        <article class="workflow-card"><p class="eyebrow">NEXT RESEARCH TARGETS · PLANNED</p><h3>MATLAB and ESP32.</h3><p>The next priority is lab software talking to small devices. Adapters and real hardware validation are still to come.</p></article>
+    <section id="demo" class="demo-section wrap">
+      <div class="section-heading"><div><h2>Open. Send. Receive. Close.</h2><p>One program sends a temperature measurement. The other replies with an acknowledgement.</p></div></div>
+      <div class="demo-grid">
+        <div class="code-panel">
+          <div class="panel-heading"><span>Sender · Python</span><button type="button" class="copy" data-copy-target="demo-client-code">Copy code</button></div>
+          <pre class="code-lines"><code id="demo-client-code"><span>import dirtyshare</span>
+<span></span>
+<span data-demo-line="open">channel = dirtyshare.connect(</span>
+<span data-demo-line="open">    "tcp://127.0.0.1:9003",</span>
+<span data-demo-line="open">    max_message_bytes=4096)</span>
+<span>try:</span>
+<span data-demo-line="send">    channel.send(</span>
+<span data-demo-line="send">        b'{"temperature_C":23.4}')</span>
+<span data-demo-line="receive">    reply = channel.recv()</span>
+<span>    print(reply.decode())</span>
+<span>finally:</span>
+<span data-demo-line="close">    channel.close()</span></code></pre>
+          <p class="code-note">In Python, <code>connect()</code> opens a channel. The receiver opens its side with <code>listen()</code>.</p>
+        </div>
+        <div class="demo-panel">
+          <div class="panel-heading"><span>Browser simulation</span><span id="demo-progress">0 of 4 operations</span></div>
+          <ol class="operation-list">
+            <li data-operation="open"><strong>Open</strong><span>Connect the sender to the waiting receiver.</span></li>
+            <li data-operation="send"><strong>Send</strong><span>Send the measurement as one byte message.</span></li>
+            <li data-operation="receive"><strong>Receive</strong><span>Read the receiver’s acknowledgement.</span></li>
+            <li data-operation="close"><strong>Close</strong><span>Release the channel.</span></li>
+          </ol>
+          <div class="demo-controls"><button id="demo-next" class="button primary" type="button" disabled>Start walkthrough</button><button id="demo-reset" class="button secondary" type="button" disabled>Reset</button></div>
+          <div class="exchange-log" role="log" aria-live="polite" aria-label="Demo exchange log"><p id="demo-status">Ready. The receiver is waiting for a connection.</p><ol id="demo-events"></ol></div>
+        </div>
       </div>
-      <p class="fit-note">No broker, generated schemas, or required background service. Your application owns encoding, experiment logging, and processing acknowledgements. Default message cap: 1 MiB. Plaintext TCP; use trusted peers. <a href="https://github.com/twerdster/DirtyShare/blob/main/docs/research.md">Read the scope and limits</a></p>
+      <p class="small-note">This browser walkthrough is a simulation. The Python example below uses real TCP and acknowledges after validating the measurement. A successful send alone does not confirm that.</p>
+      <details class="run-demo">
+        <summary>Run the real TCP demo in two terminals</summary>
+        <p>From a <a href="https://github.com/twerdster/DirtyShare">repository checkout</a>, install with <code>python3 -m pip install .</code>. Start the receiver first, then the sender.</p>
+        <div class="run-grid"><div><div class="code-heading"><span>Terminal one · receiver</span><button type="button" class="copy" data-copy="python3 examples/python/four_operations.py receive">Copy</button></div><pre><code>python3 examples/python/four_operations.py receive</code></pre></div><div><div class="code-heading"><span>Terminal two · sender</span><button type="button" class="copy" data-copy="python3 examples/python/four_operations.py send">Copy</button></div><pre><code>python3 examples/python/four_operations.py send</code></pre></div></div>
+        <pre class="expected-output"><code>OPEN     tcp://127.0.0.1:9003
+SEND     {"temperature_C":23.4}
+RECEIVE  ACK temperature_C=23.4
+CLOSE    channel released</code></pre>
+        <a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/four-operations.md">Read the example and receiver code</a>
+      </details>
+      <noscript><p>The interactive walkthrough needs JavaScript. The sender code and real TCP instructions above work independently of it.</p></noscript>
     </section>
 
-    <section id="start" class="start-section light-section">
-      <div class="wrap start-grid">
-        <div class="section-copy"><p class="eyebrow">A WORKING PAIR FIRST</p><h2>One install.<br>Three ways in.</h2><p>Use a Python channel, send from your terminal, or open the local browser console. They speak the same protocol. The lab walkthrough adds repeated measurements, sequence checks, and a completion acknowledgement.</p><p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/lab-stream.md">Follow the two-terminal lab walkthrough</a></p><div class="install-box"><div class="code-heading"><span>Install from GitHub</span><button type="button" class="copy" data-copy="python -m pip install &quot;git+https://github.com/twerdster/DirtyShare.git&quot;">Copy</button></div><code>python -m pip install "git+https://github.com/twerdster/DirtyShare.git"</code></div><p class="small-note">Use your Python environment. Git is required for this source install. PyPI publication is still planned.</p></div>
+    <section id="start" class="section wrap">
+      <div class="start-grid">
+        <div class="section-copy"><h2>Install once.</h2><p>The Python package includes the library, command-line tool and local browser console. It uses Python’s standard library and needs no native build.</p><div class="install-box"><div class="code-heading"><span>Install from GitHub</span><button type="button" class="copy" data-copy="python -m pip install &quot;git+https://github.com/twerdster/DirtyShare.git&quot;">Copy</button></div><code>python -m pip install "git+https://github.com/twerdster/DirtyShare.git"</code></div><p class="small-note">Use your Python environment. Git is required for this source install. PyPI publication is planned.</p><p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/lab-stream.md">Repeated measurements and sequence checks</a></p></div>
         <div class="terminal">
-          <div class="terminal-heading"><span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>dirtyshare / quickstart</span><span class="terminal-badge">DS01</span></div>
+          <div class="panel-heading">Other ways to connect</div>
           <div class="tabs" role="tablist" aria-label="Quickstart method"><button id="tab-cli" role="tab" aria-selected="true" aria-controls="example-cli" data-tab="cli">Command line</button><button id="tab-python" role="tab" aria-selected="false" aria-controls="example-python" tabindex="-1" data-tab="python">Python API</button><button id="tab-web" role="tab" aria-selected="false" aria-controls="example-web" tabindex="-1" data-tab="web">Web console</button></div>
-          <div class="example" id="example-cli" role="tabpanel" aria-labelledby="tab-cli"><p class="code-comment"># Terminal one: listen</p><pre><code><span class="prompt">$</span> dirtyshare recv tcp://127.0.0.1:9000 \
-    --timeout-ms -1</code></pre><p class="code-comment"># Terminal two: send</p><pre><code><span class="prompt">$</span> dirtyshare send tcp://127.0.0.1:9000 "hello"</code></pre><div class="terminal-result"><span>received</span><code>hello</code></div></div>
-          <div class="example hidden" id="example-python" role="tabpanel" aria-labelledby="tab-python"><p class="code-comment"># Connect to the CLI listener</p><pre><code><span class="syntax-keyword">import</span> dirtyshare
+          <div class="example" id="example-cli" role="tabpanel" aria-labelledby="tab-cli"><p class="code-comment"># Terminal one</p><pre><code>dirtyshare recv tcp://127.0.0.1:9000 \
+    --timeout-ms -1</code></pre><p class="code-comment"># Terminal two</p><pre><code>dirtyshare send tcp://127.0.0.1:9000 "hello"</code></pre></div>
+          <div class="example hidden" id="example-python" role="tabpanel" aria-labelledby="tab-python"><pre><code>import dirtyshare
 
-<span class="syntax-keyword">with</span> dirtyshare.connect(
-    <span class="syntax-string">"tcp://127.0.0.1:9000"</span>
-) <span class="syntax-keyword">as</span> channel:
-    channel.send(<span class="syntax-string">b"hello"</span>)</code></pre><div class="terminal-result"><span>same frame</span><code>Any DS01 peer can receive it.</code></div></div>
-          <div class="example hidden" id="example-web" role="tabpanel" aria-labelledby="tab-web"><p class="code-comment"># Start the local HTTP-to-TCP bridge</p><pre><code><span class="prompt">$</span> dirtyshare web
-
-DirtyShare web: http://127.0.0.1:8765/</code></pre><p class="terminal-description">Connect a channel, compose text or binary, and inspect received messages in your browser.</p><div class="terminal-result"><span>runs locally</span><code>Python owns the TCP connection.</code></div></div>
-          <div class="terminal-footer">One peer per channel. Empty messages welcome.</div>
+with dirtyshare.connect(
+    "tcp://127.0.0.1:9000"
+) as channel:
+    channel.send(b"hello")</code></pre><p class="small-note">Connect to the CLI receiver in the first tab. The context manager closes the channel automatically.</p></div>
+          <div class="example hidden" id="example-web" role="tabpanel" aria-labelledby="tab-web"><pre><code>dirtyshare web</code></pre><p>Compose text or binary messages and inspect received bytes at <code>http://127.0.0.1:8765/</code>.</p><p class="small-note">The console runs locally. A Python bridge owns the TCP connection.</p></div>
         </div>
       </div>
     </section>
 
-    <section id="console" class="console-section wrap">
-      <div class="section-heading"><div><p class="eyebrow">INSPECT BEFORE YOU INTEGRATE</p><h2>See the message.</h2></div><div class="section-aside"><p>Check a payload with the included local console before wiring it into your experiment.</p><button class="text-button" type="button" data-copy="dirtyshare web">Copy the launch command</button></div></div>
-      <figure class="console-frame"><div class="browser-chrome"><span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>127.0.0.1:8765 · local browser console</span><span class="local-badge">LOCAL</span></div><img src="assets/console-preview.jpg" alt="The working DirtyShare local console showing a successful TCP echo, message composer, received bytes, and activity" loading="lazy" width="1280" height="1292"></figure>
-      <div class="console-caption"><span>Actual interface, with a verified TCP echo.</span><a href="https://github.com/twerdster/DirtyShare/blob/main/docs/web.md">Read the console guide</a></div>
-      <p class="console-boundary">This GitHub Pages website introduces the project. The console itself runs on your machine with <code>dirtyshare web</code>.</p>
+    <section id="research" class="section wrap">
+      <h2>For small research setups.</h2>
+      <div class="workflow-grid">
+        <article><h3>Acquisition to analysis</h3><p>Pass a measurement or a bounded batch from C, C++, or Rust to a Python analysis script over one persistent connection.</p></article>
+        <article><h3>Inspect a peer</h3><p>Send a known payload from the terminal, or use the local console to compose and inspect messages.</p></article>
+        <article><h3>MATLAB and ESP32 <span class="status">Planned</span></h3><p>These are the next research targets. Adapters and real hardware validation are still to come.</p></article>
+      </div>
+      <p class="fit-note">Two known peers, on one computer or a trusted lab network. Your application chooses encoding, records experiment data and handles acknowledgements. Default message cap: 1 MiB. TCP is plaintext and unauthenticated. <a href="https://github.com/twerdster/DirtyShare/blob/main/docs/research.md">Scope and limits</a></p>
     </section>
 
-    <section id="languages" class="languages-section light-section"><div class="wrap languages-grid"><div class="section-copy"><p class="eyebrow">COMMON GROUND</p><h2>Four languages.<br>One conversation.</h2><p>Start with Python’s standard library. Use the C99 core and its wrappers when you want a native interface. The bytes on the wire stay the same.</p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/architecture.md">Read the architecture</a></div><div class="language-table"><div class="language-row"><strong>Python</strong><span>Standard-library TCP · default</span><span class="status available">Available</span></div><div class="language-row"><strong>C</strong><span>Four-operation C99 API</span><span class="status available">Available</span></div><div class="language-row"><strong>C++</strong><span>Move-only RAII wrapper</span><span class="status available">Available</span></div><div class="language-row"><strong>Rust</strong><span>Safe owner over the C ABI</span><span class="status available">Available</span></div><div class="language-row future"><strong>Next up</strong><span>MATLAB · ESP32 adapter</span><span class="status">Planned</span></div></div></div><div class="wrap platform-note"><span>macOS: locally verified</span><span>Linux: hosted CI passed</span><span>iOS · Android · ESP32: planned</span><a href="https://github.com/twerdster/DirtyShare/blob/main/docs/platforms.md">Full support matrix</a></div></section>
+    <section id="languages" class="section wrap">
+      <div class="languages-grid"><div class="section-copy"><h2>Languages and platforms.</h2><p>Python, C, C++ and Rust use the same DS01 wire format. Native interfaces use the optional C99 library.</p><p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/architecture.md">Build and linking instructions</a></p></div><div class="language-table"><div class="language-row"><strong>Python</strong><span>Standard-library TCP</span><span class="status available">Available</span></div><div class="language-row"><strong>C</strong><span>Four-operation C99 API</span><span class="status available">Available</span></div><div class="language-row"><strong>C++</strong><span>RAII wrapper</span><span class="status available">Available</span></div><div class="language-row"><strong>Rust</strong><span>Safe owner over the C ABI</span><span class="status available">Available</span></div><div class="language-row"><strong>Next</strong><span>MATLAB · ESP32 adapter</span><span class="status">Planned</span></div></div></div>
+      <p class="platform-note">macOS and Linux: hosted CI passed. iOS, Android and ESP32: planned. <a href="https://github.com/twerdster/DirtyShare/blob/main/docs/platforms.md">Full support matrix</a></p>
+    </section>
 
-    <section id="protocol" class="protocol-section wrap"><div class="protocol-heading"><div><p class="eyebrow">SMALL ENOUGH TO UNDERSTAND</p><h2>Eight bytes.<br>Then your message.</h2></div><p>No shared pointers. No native struct layout. Just a versioned frame and bytes whose meaning you choose.</p></div><div class="frame-diagram"><div class="frame-part magic"><span>4 BYTES</span><strong>DS01</strong><p>Protocol identifier</p></div><div class="frame-part length"><span>4 BYTES</span><strong>length</strong><p>Unsigned 32-bit · little-endian</p></div><div class="frame-part payload"><span>N BYTES</span><strong>Your payload</strong><p>Text, binary, or an agreed schema</p></div></div><div class="protocol-preview"><label for="preview-text">Try a UTF-8 message</label><input id="preview-text" value="hello" maxlength="128" autocomplete="off" spellcheck="false"><div class="preview-heading"><span>FRAME PREVIEW · HEX</span><span id="frame-count">13 bytes total</span></div><output id="frame-preview" for="preview-text">44 53 30 31 05 00 00 00 68 65 6c 6c 6f</output><p>This encoder runs in your browser. It does not send a network message.</p></div><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/protocol.md">Open the wire specification</a></section>
+    <section id="protocol" class="section wrap">
+      <h2>A small wire format.</h2><p>Each frame is an identifier, a length and your payload. Both peers agree on what the payload means.</p>
+      <div class="frame-diagram"><div><span>4 bytes</span><strong>DS01</strong><p>Protocol identifier</p></div><div><span>4 bytes</span><strong>length</strong><p>uint32 · little-endian</p></div><div><span>N bytes</span><strong>payload</strong><p>Text, binary or an agreed schema</p></div></div>
+      <details class="protocol-preview"><summary>Inspect an encoded UTF-8 frame</summary><label for="preview-text">Message</label><input id="preview-text" value="hello" maxlength="128" autocomplete="off" spellcheck="false"><div class="preview-heading"><span>Frame · hex</span><span id="frame-count">13 bytes total</span></div><output id="frame-preview" for="preview-text">44 53 30 31 05 00 00 00 68 65 6c 6c 6f</output><p class="small-note">This encoder runs in your browser and does not send a network message.</p></details>
+      <p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/protocol.md">Wire specification</a></p>
+    </section>
 
-    <section class="closing light-section"><div class="wrap"><p class="eyebrow">KEEP IT SMALL. KEEP IT MOVING.</p><h2>Get back to<br>the experiment.</h2><p>A small connection you can inspect. Built in the open, with MATLAB and ESP32 next on the research roadmap. Early alpha.</p><div class="closing-actions"><a class="button primary" href="https://github.com/twerdster/DirtyShare">View DirtyShare on GitHub</a><a class="button light-secondary" href="https://github.com/twerdster/DirtyShare/blob/main/CONTRIBUTING.md">Contribute</a></div><div class="closing-links"><a href="https://github.com/twerdster/DirtyShare/blob/main/docs/roadmap.md">Roadmap</a><a href="https://github.com/twerdster/DirtyShare/issues">Issues</a><a href="https://github.com/twerdster/DirtyShare/blob/main/LICENSE">MIT license</a></div></div></section>
+    <section id="console" class="section wrap">
+      <h2>The local console.</h2><p>Launch with <code>dirtyshare web</code> to connect a channel and inspect text, hex or base64. This website introduces the project; the console runs on your machine.</p>
+      <details class="console-preview"><summary>Preview the console</summary><img src="assets/console-preview.jpg" alt="DirtyShare local console showing a successful TCP echo, message composer and received bytes" loading="lazy" width="1280" height="1292"></details>
+      <p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/web.md">Console guide</a></p>
+    </section>
   </main>
-  <footer class="footer wrap"><a class="brand" href="#"><img src="assets/logo.png" width="25" height="29" alt=""><span>DirtyShare</span></a><span>Let your data dance. 🕺</span><span>v0.1.0.dev0 · MIT</span></footer>
+  <footer class="footer wrap"><span>DirtyShare · v0.1.0.dev0 · MIT</span><div><a href="https://github.com/twerdster/DirtyShare/blob/main/docs/roadmap.md">Roadmap</a><a href="https://github.com/twerdster/DirtyShare/issues">Issues</a><a href="https://github.com/twerdster/DirtyShare/blob/main/CONTRIBUTING.md">Contribute</a></div></footer>
   <div id="copy-status" role="status" aria-live="polite"></div>
 </body>
 </html>

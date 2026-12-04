@@ -17,7 +17,7 @@ python3 -m http.server 8912 --bind 127.0.0.1 --directory build
 
 Open `http://127.0.0.1:8912/site/`. The nested preview path exercises project-site asset URLs. Stop the task-owned preview when finished.
 
-The build copies the static HTML/CSS/JS, logo, console screenshot and local badges into `build/site/` and adds `.nojekyll`. It does not execute Python in visitors' browsers. The page's frame encoder is a local JavaScript demonstration; actual TCP channels use the separate `dirtyshare web` process on the user's machine.
+The build copies the static HTML/CSS/JS, logo, console screenshot and local badges into `build/site/` and adds `.nojekyll`. It does not execute Python in visitors' browsers. The four-operation walkthrough is a labeled browser simulation with highlighted Python calls and a resettable exchange log. The frame encoder also runs locally in JavaScript. For real TCP, run the [four-operation Python pair](four-operations.md) or the separate `dirtyshare web` process on your machine.
 
 The site uses relative asset URLs so it works under `/DirtyShare/`. Links to source documentation use explicit GitHub URLs. Installation uses the public GitHub source because the project is not on PyPI yet.
 
