@@ -52,6 +52,10 @@ def parser():
     source.add_argument("--stdin", action="store_true", help="read the message from stdin")
     send.add_argument("--encoding", choices=("utf8", "hex", "base64"), default="utf8")
     send.add_argument("--listen", action="store_true", help="accept one peer instead of connecting")
+    send.add_argument("--close-wait-ms", type=_timeout, default=1000,
+                      help="after sending, half-close and wait up to this long for the peer to "
+                           "close, discarding bytes it sends; 0 does not wait, -1 waits "
+                           "forever (default: 1000)")
     receive = commands.add_parser("recv", help="accept one peer and receive messages")
     _common(receive)
     receive.add_argument("--connect", action="store_true", help="connect instead of accepting one peer")
@@ -112,6 +116,30 @@ def _format(payload, kind):
     return (json.dumps(result, ensure_ascii=True) + "\n").encode("utf-8")
 
 
+def _finish_send(channel, close_wait_ms):
+    # A plain close with unread inbound bytes can reset the connection and
+    # discard the message before the peer reads it. Drain first, boundedly.
+    try:
+        peer_closed, discarded = channel._finish_after_send(close_wait_ms)
+    except Error as error:
+        raise _TeardownError(error) from error
+    if not peer_closed:
+        print("%s: warning: message sent, but the peer did not close within %d ms; "
+              "closing anyway. Delivery is unconfirmed: if the peer still sends, a reset "
+              "can discard data it has not read. Use an application acknowledgement to "
+              "confirm processing." % (PROGRAM, close_wait_ms), file=sys.stderr)
+    elif discarded:
+        print("%s: note: discarded %d unread byte(s) sent by the peer" % (PROGRAM, discarded),
+              file=sys.stderr)
+
+
+class _TeardownError(Exception):
+    def __init__(self, error):
+        cause = error.__cause__
+        super().__init__("message was sent, but the connection failed before the peer closed "
+                         "(%s); the peer may not have read the message" % (cause or error))
+
+
 def main(argv=None):
     arguments = parser()
     options = arguments.parse_args(argv)
@@ -127,6 +155,7 @@ def main(argv=None):
             with opener(options.endpoint, max_message_bytes=options.max_message_bytes,
                         timeout_ms=options.timeout_ms) as channel:
                 channel.send(payload, timeout_ms=options.timeout_ms)
+                _finish_send(channel, options.close_wait_ms)
         else:
             stream = None if options.output else sys.stdout.buffer
             try:
@@ -146,7 +175,7 @@ def main(argv=None):
         return 0
     except KeyboardInterrupt:
         return 130
-    except (Error, OSError, ValueError, binascii.Error) as error:
+    except (Error, _TeardownError, OSError, ValueError, binascii.Error) as error:
         print("%s: %s" % (PROGRAM, error), file=sys.stderr)
         return 1
 

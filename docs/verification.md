@@ -9,15 +9,15 @@ Checked 4 December 2026 on macOS 15.1.1, Apple M3 Max, Apple Clang 16.0.0 and CM
 | Native Python binding suite | 8 cases passed, zero skips | Explicit ctypes request/reply and resource/error behavior; C++↔Python and Rust↔Python exchange |
 | Standalone protocol suite | 3 cases passed | Pure Python wire example interoperates with native library; valid fragmented frames and oversized-length rejection |
 | Default Python backend | 16 cases passed, zero skips | Pure/native interoperability in both directions, no-native-library operation, framing, bounds, polling and deadlines |
-| CLI suite | 7 cases passed | Help, text/binary/hex/base64, file/stdin sources, raw output, multi-message receive and preserving existing output on failed receive |
-| Web suite | 7 cases passed | Real TCP channel lifecycle, bidirectional 1 MiB echo, HTTP token/Host/Origin guards, bounds and static-file containment |
+| CLI suite | 14 cases passed | Help, text/binary/hex/base64, file/stdin sources, raw output, multi-message receive, preserving existing output on failed receive, and one-shot send teardown (peer-sends-first, late reader, continuous sender, peer reset, 0/finite/-1 close-wait) |
+| Web suite | 8 cases passed | Real TCP channel lifecycle, bidirectional 1 MiB echo, HTTP token/Host/Origin guards, bounds, static-file containment and startup/echo without reverse DNS |
 | Installed wheel suite | 4 cases passed | Isolated installation outside checkout; imports, assets, CLI binary send/receive and packaged web echo without native paths |
 | Distribution build and Twine check | Passed | Portable wheel and source archive build; metadata/readme checks pass; no publishing performed |
 | Cargo test | Passed, zero unit cases | Rust crate and documentation-test targets build; this is not extra behavioral coverage |
 | Cargo examples | Passed | Rust sender and receiver compile; they are exercised by the binding suite above |
 | CMake install/export consumer | Passed | Separate C++ project finds the installed package and headers, links dshare::dshare, and runs against the installed shared library |
 
-Total: **61 integration cases**. Binary payloads include embedded NUL and non-UTF-8 bytes. Interoperability cases use actual executables and loopback TCP connections.
+Total: **69 integration cases** (61 originally, plus 1 web DNS-denial case and 7 CLI teardown cases). Binary payloads include embedded NUL and non-UTF-8 bytes. Interoperability cases use actual executables and loopback TCP connections.
 
 Native-build command outputs are stored in `build/verification.json`; current CLI/web/source checks are in `build/cli-web-verification.json`, and distribution hashes and installed results are in `build/package-verification.json`. CTest retains `build/Testing/Temporary/LastTest.log`. The install smoke test lives under `build/consumer-smoke/`, with the staged installation under `build/install-smoke/`. These generated build artifacts are ignored by Git.
 
@@ -44,6 +44,12 @@ Core tests take an explicit shared-library path through CTest. The binding tests
 ## Poll-test correction
 
 Two initial zero-timeout test assertions assumed a peer send meant bytes were already queued at the receiver. The corrected tests use bounded select/MSG_PEEK readiness checks before asserting polling outcomes; production code was unchanged. The corrected backend suite passed all 16 cases. Initial failure output is preserved in `build/cli-web-initial-failure.json`.
+
+## CLI send teardown correction
+
+A practical trial found that `dirtyshare send` exited 0 while a peer that had sent a command first got "connection reset" and lost the frame. Closing with unread inbound data resets the connection. A raw-socket reproduction (512 KiB frame, peer sends first, 20 runs per shape) lost 20/20 frames when the peer read after the CLI exited, 16/20 when it read immediately, and 5/20 with `send --listen`. The CLI exited 0 every time. With the half-close-and-drain teardown, all three shapes delivered 20/20, from both the source tree and a fresh environment with the built wheel installed. Two of the new CLI cases (late reader, peer reset) were also run against the previous CLI code, and both failed there: `ConnectionResetError`, and exit 0 after a reset.
+
+Rerun for this change on macOS (Python 3.14): CTest core 16, default backend 16 (native library built, zero skips), protocol 3, CLI 14, web 8 and installed wheel 4, all passing. In the native binding suite, the 4 explicit ctypes cases passed. Its 4 C++/Rust cross-language cases were skipped because their example executables were not built; this change does not touch them. Twine, Cargo and the CMake consumer were not rerun.
 
 ## Browser and package verification
 
