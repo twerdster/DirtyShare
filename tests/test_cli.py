@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 import base64
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -139,6 +140,49 @@ class CLITests(unittest.TestCase):
         self.assertFalse(thread.is_alive())
         if not failure.empty():
             raise failure.get()
+
+    def test_timeout_help_describes_per_operation_bound(self):
+        result = command("send", "--help")
+        text = b" ".join(result.stdout.split())
+        self.assertNotIn(b"whole-operation", text)
+        self.assertIn(b"for each send/receive", text)
+        self.assertIn(b"not a whole-process deadline", text)
+
+    def test_setup_errors_are_actionable(self):
+        # Mistakes from a practical trial; exit status stays 1 for each.
+        server, endpoint = listener()
+        server.close()
+        cases = [
+            (["send", endpoint, "x"], ["connect to " + endpoint[6:], "Connection refused",
+                                       "Start the listener first"]),
+            (["send", "tcp://localhost:9000", "x"], ["numeric IPv4", "tcp://127.0.0.1:7001"]),
+            (["recv", "127.0.0.1:9000"], ["only tcp://", "got '127.0.0.1:9000'"]),
+            (["send", endpoint, "abcdef", "--max-message-bytes", "3"],
+             ["message is 6 bytes; --max-message-bytes is 3"]),
+        ]
+        for arguments, expected in cases:
+            with self.subTest(arguments=arguments):
+                result = command(*arguments)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                for text in expected:
+                    self.assertIn(text, result.stderr.decode())
+
+    def test_recv_reports_non_ds01_peer_bytes_only_from_header(self):
+        server, endpoint = listener()
+        def serve():
+            with server:
+                peer, _ = server.accept()
+                with peer, contextlib.suppress(OSError):
+                    peer.sendall(b"GET /private HTTP/1.1\r\n\r\n")
+                    peer.recv(1)  # until the CLI disconnects (EOF or reset)
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        result = command("recv", endpoint, "--connect")
+        thread.join(6)
+        errors = result.stderr.decode()
+        self.assertEqual(result.returncode, 1, errors)
+        self.assertIn("received 47 45 54 20", errors)
+        self.assertNotIn("private", errors)
 
     def test_failed_receive_preserves_existing_output(self):
         server, endpoint = listener()

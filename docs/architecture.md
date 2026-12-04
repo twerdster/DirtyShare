@@ -36,6 +36,16 @@ The caller owns send and receive buffers. `DS_OK` from `ds_send` permits reusing
 
 An idle timeout can be retried. A timeout after any frame bytes have transferred invalidates the connection, preventing an ambiguous retry from corrupting framing or replaying part of a message. A header retained after `DS_BUFFER_SMALL` counts as a partially transferred frame. Call `ds_close` on an invalidated handle to release it. There is no automatic replay or exactly-once processing guarantee.
 
+In Python, `Error.status` is the stable, machine-readable value; status codes and the C ABI are unchanged. Where Python knows more, it fills `Error.detail` and appends it to the message:
+
+- the expected `tcp://A.B.C.D:PORT` endpoint form and the rejected endpoint (truncated)
+- the connect/listen address and the OS error, which is also chained as `__cause__`, plus a hint when a connection is refused
+- the open timeout
+- the sent or declared size versus `max_message_bytes`
+- for invalid framing, only the four bytes received where `DS01` was expected
+
+Details never include message payload. The native backend reports only a status, so explicit native channels add detail only for endpoint rejection and local oversized sends.
+
 ## Interoperability boundary
 
 The initial API copies payload bytes. It deliberately leaves payload schemas to applications. Agree on numeric types, byte order, shapes and schema versions; do not transmit compiler-dependent struct layouts, object pointers, mutexes or language-owned containers.
