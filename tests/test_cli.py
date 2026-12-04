@@ -61,6 +61,41 @@ def wait_queued(peer, count):
         select.select([peer], [], [], 5)
 
 
+def connected_pair():
+    server, _ = listener()
+    with server:
+        client = socket.create_connection(server.getsockname(), timeout=5)
+        peer, _ = server.accept()
+    peer.settimeout(5)
+    return client, peer
+
+
+class InterruptingSocket:
+    """Real socket whose recv_into is always interrupted (EINTR).
+
+    Python normally retries EINTR itself (PEP 475), so this models the narrow
+    case where InterruptedError escapes. The call cap turns an unbounded retry
+    loop into a prompt failure instead of a hung test.
+    """
+    def __init__(self, real, cap=10000):
+        self.real, self.cap, self.calls = real, cap, 0
+
+    def recv_into(self, buffer):
+        self.calls += 1
+        if self.calls > self.cap:
+            raise AssertionError("recv_into retried %d times past the bound" % self.cap)
+        raise InterruptedError(4, "Interrupted system call")
+
+    def shutdown(self, how):
+        self.real.shutdown(how)
+
+    def fileno(self):
+        return self.real.fileno()
+
+    def close(self):
+        self.real.close()
+
+
 def listener():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.bind(("127.0.0.1", 0))
@@ -269,6 +304,24 @@ class CLITests(unittest.TestCase):
         self.assertEqual(code, 1, errors)
         self.assertIn("message was sent, but the connection failed", errors)
         self.assertIn("may not have read the message", errors)
+
+    def test_teardown_interrupted_reads_respect_bound(self):
+        # Repeated InterruptedError must not evade the absolute expiry,
+        # including a zero bound. Old code retried without checking it.
+        for bound in (0, 200):
+            with self.subTest(close_wait_ms=bound):
+                client, peer = connected_pair()
+                with peer:
+                    channel = dshare.Channel._from_socket(client)
+                    fake = InterruptingSocket(channel._socket)
+                    channel._socket = fake
+                    started = time.monotonic()
+                    self.assertEqual(channel._finish_after_send(bound), (False, 0))
+                    self.assertLess(time.monotonic() - started, 2)
+                    self.assertLessEqual(fake.calls, 1 if bound == 0 else 100)
+                    self.assertEqual(peer.recv(1), b"")  # half-closed, then closed
+                    with self.assertRaises(dshare.Error):
+                        channel.send(b"x")
 
     def test_close_wait_validation(self):
         result = command("send", "tcp://127.0.0.1:1", "x", "--close-wait-ms", "-2")

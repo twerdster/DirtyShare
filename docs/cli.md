@@ -43,7 +43,7 @@ So after a successful send, the CLI half-closes (the peer sees end-of-stream aft
 - The peer closes within the bound: exit 0. Discarded inbound bytes are noted on standard error.
 - The bound expires (peer stays open, or keeps sending): the CLI closes anyway, prints a warning and still exits 0. If the peer sends more after that, a reset is still possible.
 - The connection fails during this wait, for example a reset because the peer closed without reading: exit 1, stating the message was sent but may not have been read.
-- `0` does not wait (it discards only bytes already queued); `-1` waits until the peer closes, however long that takes.
+- `0` does not wait. After half-closing it makes at most one nonblocking read (up to 64 KiB) of bytes already queued; more queued data can remain, so a reset is still possible. `-1` waits until the peer closes, however long that takes.
 
 A clean close only means the peer closed its end. It does not prove the peer application read, stored or processed the message. When that matters, have the peer reply with an application acknowledgement and use the library, which can both send and receive. Library `close()` is unchanged and closes immediately.
 

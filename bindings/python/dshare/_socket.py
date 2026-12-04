@@ -274,11 +274,14 @@ class Channel:
         """Internal one-shot CLI teardown; close() is unchanged.
 
         Half-close, then discard inbound bytes until the peer closes or the
-        bound expires (-1 waits forever, 0 drains only immediately queued
-        bytes). Closing a TCP socket with unread inbound data can send a reset
-        that discards data the peer has not read yet, including the message
-        just sent. Returns (peer_closed, discarded_bytes) and always closes the
-        channel. A peer reset raises Error(DS_IO) with the OS error as cause.
+        bound expires (-1 waits forever). 0 does not wait: it makes at most one
+        nonblocking read of up to 64 KiB, so more queued data can remain and a
+        reset is still possible. Every read attempt, including one interrupted
+        by a signal, is followed by the absolute expiry check, so repeated
+        interruptions cannot extend a finite bound. Closing a TCP socket with
+        unread inbound data can send a reset that discards data the peer has
+        not read yet, including the message just sent. Returns (peer_closed,
+        discarded_bytes) and always closes the channel. A peer reset raises Error(DS_IO) with the OS error as cause.
         Neither outcome proves that the peer application read or processed
         anything; only an application acknowledgement can.
         """
@@ -294,9 +297,8 @@ class Channel:
                 while True:
                     try:
                         count = sock.recv_into(scratch)
-                    except InterruptedError:
-                        continue
-                    except BlockingIOError:
+                    except (InterruptedError, BlockingIOError):
+                        # Never retry without the expiry check below.
                         count = None
                     if count == 0:
                         return True, discarded
