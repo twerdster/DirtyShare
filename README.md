@@ -36,7 +36,7 @@ DirtyShare exchanges complete byte messages between programs over TCP. One Pytho
 
 C, C++ and Rust can use the optional native SDK. Both implementations share the documented DS01 protocol, so a Python sender can talk to a C++ or Rust receiver.
 
-**Early alpha:** API and protocol compatibility may change. Local verification covers macOS; Linux CI is configured. Mobile/ESP32 packaging, MATLAB and shared-memory transport are planned. No package has been published and no hosted CI result is claimed. See [platform status](docs/platforms.md).
+**Early alpha:** API and protocol compatibility may change. Local verification covers macOS, and hosted Linux CI has passed. Current workflow status appears above. Mobile/ESP32 packaging, MATLAB and shared-memory transport are planned. No package has been published to PyPI. See [platform status](docs/platforms.md).
 
 ## Quick start
 
@@ -44,6 +44,12 @@ From this checkout, with Python 3.9 or newer:
 
 ```sh
 python3 -m pip install .
+```
+
+Or install directly from the public repository:
+
+```sh
+python3 -m pip install "git+https://github.com/twerdster/DirtyShare.git"
 ```
 
 Start a receiver in one terminal:
@@ -141,7 +147,7 @@ DirtyShare is the confirmed project name; `dirtyshare` is its Python distributio
 
 ## Development and verification
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the native, Python, CLI, web and installed-wheel checks. The [verification record](docs/verification.md) lists actual runs and limitations. Local SVG badges distinguish tested work, configured CI and planned platforms; the workflow has not yet produced a recorded hosted result.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for native, Python, CLI, web and installed-wheel checks. The [verification record](docs/verification.md) lists local checks, the successful Pages deployment, and the hosted Linux result. Local SVG badges distinguish tested work from planned targets; the CI badge tracks the live workflow status.
 
 Shared memory, typed-array helpers, Windows validation and mobile/embedded adapters are tracked in the [roadmap](docs/roadmap.md).
 

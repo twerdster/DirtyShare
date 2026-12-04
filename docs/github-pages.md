@@ -28,3 +28,5 @@ The Pages workflow builds and validates the artifact, uploads it, and deploys th
 Before committing, reread and synchronize [SUMMARY.md](../SUMMARY.md) and [SKILL.md](../SKILL.md). Validate the generated site after source changes. Keep local paths, execution identifiers, credentials, build outputs, environments and native binaries out of public commits.
 
 Verify the workflow's deployment result and the public URL before reporting an update as live. Do not infer deployment success from a push or a configured workflow alone.
+
+Initial deployment was verified on 4 December 2026: [Pages run 47356718907](https://github.com/twerdster/DirtyShare/actions/runs/47356718907) succeeded for aa9410d, the public URL returned HTTP 200, and browser rendering/interaction checks passed. The public GitHub source-install command also worked in a fresh environment.

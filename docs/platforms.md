@@ -6,7 +6,7 @@ Both Python's standard-library backend and the optional native backend use numer
 
 | Area | Scope |
 | --- | --- |
-| macOS and Linux | Initial C backend and local build/test targets; GitHub CI configured for both |
+| macOS and Linux | macOS locally verified; hosted Ubuntu CI passed. See the live CI workflow for macOS runner status |
 | C | Public ABI in [dshare.h](../include/dshare.h) |
 | C++ | Thin wrapper/example over the C ABI |
 | Python | Default standard-library implementation; explicit optional `ctypes` native backend |

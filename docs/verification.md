@@ -1,6 +1,6 @@
 # Local verification
 
-Checked 4 December 2026 on macOS 15.1.1, Apple M3 Max, Apple Clang 16.0.0 and CMake 4.0.3. This record describes local checks of this new implementation. GitHub-hosted CI and other operating systems have not been run.
+Checked 4 December 2026 on macOS 15.1.1, Apple M3 Max, Apple Clang 16.0.0 and CMake 4.0.3. The original local results are below. Initial hosted Ubuntu CI and GitHub Pages deployment subsequently passed; the macOS hosted job was queued at handoff.
 
 | Check | Result | What it establishes |
 |---|---|---|
@@ -53,4 +53,8 @@ The `py3-none-any` wheel includes the pure Python runtime, CLI and browser asset
 
 ## Remaining evidence gaps
 
-Linux is a configured CI target. iOS, Android, ESP32, Windows, MATLAB, Swift/Kotlin packaging, shared-memory transport and typed array helpers remain planned. No package is published, no hosted CI run is recorded, and this library has not had a throughput/latency benchmark. The earlier DirtyDataSharing benchmark does not measure this implementation.
+Initial hosted Ubuntu CI passed the core, binding, CLI/web and installed-wheel checks on aa9410d. [CI run](https://github.com/twerdster/DirtyShare/actions/runs/47356718850). The macOS hosted job remained queued at handoff; macOS local verification above is complete. iOS, Android, ESP32, Windows, MATLAB, Swift/Kotlin packaging, shared-memory transport and typed array helpers remain planned. No PyPI package is published, and this library has not had a throughput/latency benchmark. Earlier DirtyDataSharing benchmarks do not measure this implementation.
+
+## GitHub Pages publication
+
+Five new site build/artifact checks passed. Desktop and 390px mobile browser checks verified examples, copy controls, UTF-8 frame encoding and the absence of horizontal overflow. [Pages run 47356718907](https://github.com/twerdster/DirtyShare/actions/runs/47356718907) successfully published aa9410d to [the live website](https://twerdster.github.io/DirtyShare/); public HTTP 200 and browser rendering were verified. A fresh temporary Python environment also installed the public GitHub URL and ran the installed CLI. The static website does not run the local Python console.

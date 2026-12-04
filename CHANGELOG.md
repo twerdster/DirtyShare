@@ -16,6 +16,7 @@ Initial v0.1 development scope; no tagged release or compatibility guarantee yet
 - Standalone standard-library Python protocol client and integration tests.
 - Installable CMake package with the `dshare::dshare` imported target.
 - Protocol, architecture, platform and contribution documentation; Linux/macOS CI configuration.
-- Public-registry naming observations and source/wheel installation guidance; no package publication or hosted CI run claimed.
+- Public-registry naming observations and source/wheel installation guidance; PyPI publication remains pending.
+- Published the dedicated GitHub repository and Pages project website, with five static-site checks and verified public rendering. Hosted Ubuntu CI passed; PyPI publication remains pending.
 
 Validation results belong in the project summary. Planned shared memory, Windows, ESP32, Android, iPhone and MATLAB work is listed in [the roadmap](docs/roadmap.md), not claimed as delivered here.
