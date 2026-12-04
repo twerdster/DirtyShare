@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible dshare problem. Keep security details private.
+title: "bug: "
+body:
+  - type: markdown
+    attributes:
+      value: "For suspected vulnerabilities, read SECURITY.md before opening a public issue. Do not include secrets or private data."
+  - type: input
+    id: revision
+    attributes:
+      label: Revision or version
+      description: Include the commit, binding and library version if known.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, CPU architecture, compiler/runtime and transport endpoint type.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Include the relevant sender/receiver code, build/run commands and configured bounds/timeouts.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Include statuses and sanitized logs; explain whether the peer disconnected or stopped progressing.
+    validations:
+      required: true

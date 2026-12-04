@@ -1,0 +1,13 @@
+include LICENSE README.md CMakeLists.txt SUMMARY.md SKILL.md CONTRIBUTING.md SECURITY.md CHANGELOG.md
+recursive-include bindings/python *.py *.md *.html *.css *.js *.png
+recursive-include include *.h *.hpp
+recursive-include src *.c
+recursive-include cmake *.in
+recursive-include examples *.py *.c *.cpp *.rs
+recursive-include tests *.py
+recursive-include docs *.md
+recursive-include docs/images *.jpg
+recursive-include assets/branding *.png *.txt
+recursive-include assets/badges *.svg
+include bindings/rust/Cargo.toml bindings/rust/build.rs
+recursive-include bindings/rust/src *.rs

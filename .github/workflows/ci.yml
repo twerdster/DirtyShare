@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            library: libdshare.so
+          - os: macos-latest
+            library: libdshare.dylib
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+      DSHARE_LIBRARY: ${{ github.workspace }}/build/${{ matrix.library }}
+      DSHARE_LIB_DIR: ${{ github.workspace }}/build
+      DSHARE_BUILD_DIR: ${{ github.workspace }}/build
+      PYTHONPATH: ${{ github.workspace }}/bindings/python
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DDSHARE_BUILD_TESTS=ON -DDSHARE_BUILD_EXAMPLES=ON
+      - name: Build core and examples
+        run: cmake --build build
+      - name: Test core
+        run: ctest --test-dir build --output-on-failure --no-tests=error
+      - name: Test Rust binding
+        run: cargo test --manifest-path bindings/rust/Cargo.toml
+      - name: Build Rust examples
+        run: cargo build --manifest-path bindings/rust/Cargo.toml --examples
+      - name: Test language interoperability
+        run: python3 tests/test_bindings.py
+      - name: Test standalone protocol example
+        run: python3 tests/test_protocol.py
+      - name: Test pure-Python backend
+        run: python3 tests/test_python_backend.py
+      - name: Test command line
+        run: python3 tests/test_cli.py
+      - name: Test local web bridge
+        run: python3 tests/test_web.py
+      - name: Build Python wheel
+        run: python3 -m pip wheel --no-deps --wheel-dir wheelhouse .
+      - name: Test installed Python wheel
+        run: python3 tests/test_install.py --wheel wheelhouse/*.whl

@@ -1,0 +1,31 @@
+# DirtyShare development workflow
+
+Read SUMMARY.md first and README.md for the current scope, commands and support matrix. Keep these context files synchronized whenever behavior, commands, evidence or support status changes; re-review before any commit.
+
+## Scope and interface
+
+The confirmed brand/distribution/CLI is: DirtyShare / dirtyshare. Use this name in user-facing material; the local project folder remains dshare. Preserve native ds_* ABI, libdshare, C++/Rust names and dshare import compatibility. The ROOT pyproject.toml is canonical; Python source is under bindings/python. Default Channel/connect/listen uses pure standard-library sockets; optional NativeChannel/native_connect/native_listen selects ctypes explicitly. No automatic native fallback or mandatory C build. Public C ABI in include/dshare.h remains four operations, one peer, one caller per handle; no C++ exceptions or Rust panics cross it. Shared memory and mobile/embedded adapters remain planned.
+
+Preserve message boundaries, zero-length messages, bounds checks, caller buffer ownership and explicit timeout/connection semantics. Receive-buffer-too-small keeps the pending message. Partial-frame failure invalidates the channel; do not silently reconnect or replay uncertain deliveries. Keep numeric IPv4-only limitations explicit until expanded.
+
+## Build and validation
+
+Use CMake 3.20+, `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release`, `cmake --build build`, and `ctest --test-dir build --output-on-failure`. Build Rust examples with `cargo build --manifest-path bindings/rust/Cargo.toml --examples`, then run `python3 tests/test_bindings.py` and `python3 tests/test_protocol.py`. Explicit native source-checkout Python loading finds build/libdshare automatically; use DSHARE_LIBRARY for an alternate native library. Default Python channels do not load it. Tests should use loopback and short bounded operations. Do not repeat old performance runs unless a new question justifies them.
+
+Current evidence: 61 local integration cases, including 16 native core, 8 native binding, 3 protocol example, 16 pure backend, 7 CLI, 7 web and 4 installed wheel cases. Native suites explicitly import dshare._native so changing the default cannot silently remove C coverage. Cargo has no independent unit cases. Test polling preconditions with readiness/peek, not sleeps or assumptions that send means delivery. Keep failure evidence alongside corrections.
+
+Python/CLI/web checks: `python3 tests/test_python_backend.py`, `python3 tests/test_cli.py`, `python3 tests/test_web.py`. Build distributions from ROOT (`python -m build` with PyPA build installed); test `python3 tests/test_install.py --wheel dist/dirtyshare-0.1.0.dev0-py3-none-any.whl`. The installer creates an isolated environment outside the checkout, unsets source/native-path overrides, and tests installed imports/assets/CLI/web. Keep the wheel tagged py3-none-any only while native binaries remain optional and unbundled.
+
+Local console UI source lives in bindings/python/dshare/web/static; serve through the actual gateway, not an unrelated static-only preview. It binds loopback, checks Host/Origin, requires a process-local X-DirtyShare-Token on POST, bounds payload/time and rejects busy channel operations. Preserve these guards. The browser talks HTTP to Python; it cannot open raw TCP directly. Stop owned previews after QA. This local tool is distinct from the public GitHub Pages landing page.
+
+## GitHub Pages
+
+The user authorized https://github.com/twerdster/DirtyShare and https://twerdster.github.io/DirtyShare/. The permitted GitHub identity was verified before account-dependent work. Use the repository's Pages workflow and GitHub Actions hosting; do not register a separate hosting service or change the personal GitHub Pages repository. Sources are site/; build with `python3 tools/build_site.py`, validate with `python3 tests/test_site.py --site build/site`. Keep asset URLs relative to the project subpath and support labels grounded in actual results. Verify actual deployment and the public page before reporting success. Re-review this file and SUMMARY.md before each commit and update status/handoff context explicitly. Keep personal local paths, execution IDs, credentials, environments and binaries out of public commits.
+
+## Presentation and status
+
+The official logo is assets/branding/dshare-logo-v1.png. Preserve it; create sibling versions for variants. The web package contains a copy; update that copy deliberately when a logo version changes. Badges are refreshed by tools/update_badges.py and must reflect evidence. The project README uses local assets; the wheel metadata uses the separate PyPI-friendly bindings/python/PYPI.md, which avoids broken relative image URLs. Keep version strings synchronized across root metadata and Python runtime.
+
+## Boundaries
+
+The separate DirtyDataSharing review and its vendor source remain intact. No old benchmark result should be advertised as this library's measured performance. GitHub source and Pages publication are authorized; this does not authorize PyPI publishing or unrelated account changes. Follow the standing machine restriction on prohibited account domains before account-dependent action.

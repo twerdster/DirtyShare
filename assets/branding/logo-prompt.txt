@@ -1,0 +1,14 @@
+Generation mode: built-in image_gen tool, transparent_background=true.
+User direction: Make the official logo the dancing emoji 🕺, modified into an icon.
+
+Use case: logo-brand.
+Asset type: official standalone logo icon for the proposed dshare cross-language data-sharing library.
+Primary request: Transform the spirit of the dancing man emoji 🕺 into an original, polished compact icon. Preserve the instantly recognizable disco dancer gesture: a full-body male figure in a bright red suit, dark hair and shoes, warm golden skin, one arm pointing diagonally upward, the other bent outward/downward, legs apart in a dynamic dancing pose.
+Style: Bold flat vector-like logo illustration, simple geometric shapes, smooth crisp edges, strong silhouette and balanced negative space. Simplify hands, face and clothing so it remains readable at 32 pixels. Minimal light shirt detail. No small facial features, no gradients, no 3D emoji rendering.
+Composition: One centered full-body figure on a square transparent canvas, comfortably contained with about 10 percent clear margin around all extremities. Make the figure large and visually balanced.
+Background: genuinely transparent alpha, no background tile, circle or badge.
+Constraints: Exactly one dancing figure. No text, letters, wordmark, arrows, network symbols, props, stars, extra objects, watermark or cast shadow. The dancer itself is the entire logo.
+
+Selected asset: dshare-logo-v1.png (1254×1254 RGBA PNG).
+Validation: generated result visually inspected; RGBA alpha range 0–255 verified. No SVG or platform icon catalog generated.
+Provenance: generated with the built-in image generation tool and copied into this repository. Local execution paths are omitted from the public record.

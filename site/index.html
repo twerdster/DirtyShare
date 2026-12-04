@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="DirtyShare moves small byte messages between languages. One Python install brings the library, CLI, and local web console. Optional C, C++, and Rust SDK.">
+  <meta name="theme-color" content="#10131b">
+  <meta property="og:title" content="DirtyShare — Let your data dance">
+  <meta property="og:description" content="Different languages. Same message. A small library, CLI, and local web console for your programs.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://twerdster.github.io/DirtyShare/">
+  <meta property="og:image" content="https://twerdster.github.io/DirtyShare/assets/logo.png">
+  <title>DirtyShare — Let your data dance</title>
+  <link rel="canonical" href="https://twerdster.github.io/DirtyShare/">
+  <link rel="icon" href="assets/logo.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="header wrap">
+    <a class="brand" href="#" aria-label="DirtyShare home"><img src="assets/logo.png" width="39" height="45" alt=""><span>DirtyShare</span></a>
+    <nav aria-label="Main navigation"><a href="#start">Get started</a><a href="#languages">Languages</a><a href="#protocol">Protocol</a><a class="github-link" href="https://github.com/twerdster/DirtyShare">GitHub</a></nav>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <div class="release-label"><span></span> OPEN SOURCE · EARLY ALPHA</div>
+        <h1>Different languages.<br><em>Same message.</em></h1>
+        <p class="hero-description">A small library, CLI, and local web console for moving bytes between your programs. Less ceremony. More connection.</p>
+        <div class="hero-actions"><a class="button primary" href="#start">Let’s get talking</a><a class="button secondary" href="https://github.com/twerdster/DirtyShare">Explore the source</a></div>
+        <div class="hero-footnote"><span>Python 3.9+</span><span>MIT licensed</span><span>No runtime dependencies</span></div>
+      </div>
+      <div class="hero-art" aria-label="DirtyShare dancing icon, surrounded by the four implemented languages">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="art-caption">LET YOUR DATA DANCE</div>
+        <span class="language-chip chip-c">C <span>native</span></span>
+        <span class="language-chip chip-python">Python <span>stdlib</span></span>
+        <img class="dancer" src="assets/logo.png" alt="The official DirtyShare logo: a dancer in a red suit, pointing upward" width="330" height="330">
+        <span class="language-chip chip-rust">Rust <span>FFI</span></span>
+        <span class="language-chip chip-cpp">C++ <span>RAII</span></span>
+        <span class="art-bottom">One shared wire format. A little rhythm.</span>
+      </div>
+    </section>
+
+    <div class="principles wrap" aria-label="Library principles"><div><strong>4</strong><span>operations<br><b>open · send · receive · close</b></span></div><div><strong>1</strong><span>Python package<br><b>library + CLI + local console</b></span></div><div><strong>0</strong><span>runtime dependencies<br><b>with the default Python backend</b></span></div></div>
+
+    <section id="start" class="start-section light-section">
+      <div class="wrap start-grid">
+        <div class="section-copy"><p class="eyebrow">THE SHORTEST ROUTE TO HELLO</p><h2>One install.<br>Three ways in.</h2><p>Use a Python channel, send from your terminal, or open the local browser console. They speak the same protocol.</p><div class="install-box"><div class="code-heading"><span>Install from GitHub</span><button type="button" class="copy" data-copy="python -m pip install &quot;git+https://github.com/twerdster/DirtyShare.git&quot;">Copy</button></div><code>python -m pip install "git+https://github.com/twerdster/DirtyShare.git"</code></div><p class="small-note">Use your Python environment. Git is required for this source install. PyPI publication is still planned.</p></div>
+        <div class="terminal">
+          <div class="terminal-heading"><span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>dirtyshare / quickstart</span><span class="terminal-badge">DS01</span></div>
+          <div class="tabs" role="tablist" aria-label="Quickstart method"><button id="tab-cli" role="tab" aria-selected="true" aria-controls="example-cli" data-tab="cli">Command line</button><button id="tab-python" role="tab" aria-selected="false" aria-controls="example-python" tabindex="-1" data-tab="python">Python API</button><button id="tab-web" role="tab" aria-selected="false" aria-controls="example-web" tabindex="-1" data-tab="web">Web console</button></div>
+          <div class="example" id="example-cli" role="tabpanel" aria-labelledby="tab-cli"><p class="code-comment"># Terminal one: listen</p><pre><code><span class="prompt">$</span> dirtyshare recv tcp://127.0.0.1:9000 \
+    --timeout-ms -1</code></pre><p class="code-comment"># Terminal two: send</p><pre><code><span class="prompt">$</span> dirtyshare send tcp://127.0.0.1:9000 "hello"</code></pre><div class="terminal-result"><span>received</span><code>hello</code></div></div>
+          <div class="example hidden" id="example-python" role="tabpanel" aria-labelledby="tab-python"><p class="code-comment"># Connect to the CLI listener</p><pre><code><span class="syntax-keyword">import</span> dirtyshare
+
+<span class="syntax-keyword">with</span> dirtyshare.connect(
+    <span class="syntax-string">"tcp://127.0.0.1:9000"</span>
+) <span class="syntax-keyword">as</span> channel:
+    channel.send(<span class="syntax-string">b"hello"</span>)</code></pre><div class="terminal-result"><span>same frame</span><code>Any DS01 peer can receive it.</code></div></div>
+          <div class="example hidden" id="example-web" role="tabpanel" aria-labelledby="tab-web"><p class="code-comment"># Start the local HTTP-to-TCP bridge</p><pre><code><span class="prompt">$</span> dirtyshare web
+
+DirtyShare web: http://127.0.0.1:8765/</code></pre><p class="terminal-description">Connect a channel, compose text or binary, and inspect received messages in your browser.</p><div class="terminal-result"><span>runs locally</span><code>Python owns the TCP connection.</code></div></div>
+          <div class="terminal-footer">One peer per channel. Empty messages welcome.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="console" class="console-section wrap">
+      <div class="section-heading"><div><p class="eyebrow">A DANCE FLOOR FOR YOUR BYTES</p><h2>A little more visual.</h2></div><div class="section-aside"><p>The included local console gives your messages a place to land.</p><button class="text-button" type="button" data-copy="dirtyshare web">Copy the launch command</button></div></div>
+      <figure class="console-frame"><div class="browser-chrome"><span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>127.0.0.1:8765 · local browser console</span><span class="local-badge">LOCAL</span></div><img src="assets/console-preview.jpg" alt="The working DirtyShare local console showing a successful TCP echo, message composer, received bytes, and activity" loading="lazy" width="1280" height="1292"></figure>
+      <div class="console-caption"><span>Actual interface, with a verified TCP echo.</span><a href="https://github.com/twerdster/DirtyShare/blob/main/docs/web.md">Read the console guide</a></div>
+      <p class="console-boundary">This GitHub Pages website introduces the project. The console itself runs on your machine with <code>dirtyshare web</code>.</p>
+    </section>
+
+    <section id="languages" class="languages-section light-section"><div class="wrap languages-grid"><div class="section-copy"><p class="eyebrow">COMMON GROUND</p><h2>Four languages.<br>One conversation.</h2><p>Start with Python’s standard library. Use the C99 core and its wrappers when you want a native interface. The bytes on the wire stay the same.</p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/architecture.md">Read the architecture</a></div><div class="language-table"><div class="language-row"><strong>Python</strong><span>Standard-library TCP · default</span><span class="status available">Available</span></div><div class="language-row"><strong>C</strong><span>Four-operation C99 API</span><span class="status available">Available</span></div><div class="language-row"><strong>C++</strong><span>Move-only RAII wrapper</span><span class="status available">Available</span></div><div class="language-row"><strong>Rust</strong><span>Safe owner over the C ABI</span><span class="status available">Available</span></div><div class="language-row future"><strong>Next up</strong><span>MATLAB · Swift · Kotlin</span><span class="status">Planned</span></div></div></div><div class="wrap platform-note"><span>macOS: locally verified</span><span>Linux: CI configured</span><span>iOS · Android · ESP32: planned</span><a href="https://github.com/twerdster/DirtyShare/blob/main/docs/platforms.md">Full support matrix</a></div></section>
+
+    <section id="protocol" class="protocol-section wrap"><div class="protocol-heading"><div><p class="eyebrow">SMALL ENOUGH TO UNDERSTAND</p><h2>Eight bytes.<br>Then your message.</h2></div><p>No shared pointers. No native struct layout. Just a versioned frame and bytes whose meaning you choose.</p></div><div class="frame-diagram"><div class="frame-part magic"><span>4 BYTES</span><strong>DS01</strong><p>Protocol identifier</p></div><div class="frame-part length"><span>4 BYTES</span><strong>length</strong><p>Unsigned 32-bit · little-endian</p></div><div class="frame-part payload"><span>N BYTES</span><strong>Your payload</strong><p>Text, binary, or an agreed schema</p></div></div><div class="protocol-preview"><label for="preview-text">Try a UTF-8 message</label><input id="preview-text" value="hello" maxlength="128" autocomplete="off" spellcheck="false"><div class="preview-heading"><span>FRAME PREVIEW · HEX</span><span id="frame-count">13 bytes total</span></div><output id="frame-preview" for="preview-text">44 53 30 31 05 00 00 00 68 65 6c 6c 6f</output><p>This encoder runs in your browser. It does not send a network message.</p></div><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/protocol.md">Open the wire specification</a></section>
+
+    <section class="closing light-section"><div class="wrap"><p class="eyebrow">KEEP IT SMALL. KEEP IT MOVING.</p><h2>Give your programs<br>a common language.</h2><p>Built in the open. Early alpha. A good place to start a conversation.</p><div class="closing-actions"><a class="button primary" href="https://github.com/twerdster/DirtyShare">View DirtyShare on GitHub</a><a class="button light-secondary" href="https://github.com/twerdster/DirtyShare/blob/main/CONTRIBUTING.md">Contribute</a></div><div class="closing-links"><a href="https://github.com/twerdster/DirtyShare/blob/main/docs/roadmap.md">Roadmap</a><a href="https://github.com/twerdster/DirtyShare/issues">Issues</a><a href="https://github.com/twerdster/DirtyShare/blob/main/LICENSE">MIT license</a></div></div></section>
+  </main>
+  <footer class="footer wrap"><a class="brand" href="#"><img src="assets/logo.png" width="25" height="29" alt=""><span>DirtyShare</span></a><span>Let your data dance. 🕺</span><span>v0.1.0.dev0 · MIT</span></footer>
+  <div id="copy-status" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Changelog
+
+## Unreleased
+
+Initial v0.1 development scope; no tagged release or compatibility guarantee yet.
+
+- Confirmed DirtyShare as the project name and `dirtyshare` as the Python distribution/import and CLI command.
+
+- Original C99 library with a small C ABI for one-peer byte-message channels.
+- POSIX numeric-IPv4 TCP backend, bounded DS01 framing and operation deadlines.
+- Explicit buffer ownership, receive-capacity reporting and connection invalidation after partial-frame failure.
+- C++11 and Rust adapters, explicit Python native calls, and sender/receiver examples.
+- Default standard-library Python backend with no required native binary; existing `dshare` imports remain compatible alongside `dirtyshare`.
+- One local-install Python distribution with `dirtyshare send`, `recv` and `web` commands; no separate CLI/web extras or runtime dependencies.
+- Local browser page and HTTP bridge with real DS01 TCP transfers, loopback binding, Host/Origin checks, process-local POST token and request/operation limits.
+- Standalone standard-library Python protocol client and integration tests.
+- Installable CMake package with the `dshare::dshare` imported target.
+- Protocol, architecture, platform and contribution documentation; Linux/macOS CI configuration.
+- Public-registry naming observations and source/wheel installation guidance; no package publication or hosted CI run claimed.
+
+Validation results belong in the project summary. Planned shared memory, Windows, ESP32, Android, iPhone and MATLAB work is listed in [the roadmap](docs/roadmap.md), not claimed as delivered here.

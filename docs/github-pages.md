@@ -1,0 +1,30 @@
+# GitHub Pages website
+
+- Website: https://twerdster.github.io/DirtyShare/
+- Source repository: https://github.com/twerdster/DirtyShare
+- Landing-page source: [site/](../site)
+- Deployment workflow: [.github/workflows/pages.yml](../.github/workflows/pages.yml)
+
+The user authorized publishing this dedicated GitHub repository and Pages site. PyPI publication is a separate step. The existing personal GitHub Pages site is not part of this project's source or deployment.
+
+## Build and preview
+
+```sh
+python3 tools/build_site.py
+python3 tests/test_site.py --site build/site
+python3 -m http.server 8912 --bind 127.0.0.1 --directory build
+```
+
+Open `http://127.0.0.1:8912/site/`. The nested preview path exercises project-site asset URLs. Stop the task-owned preview when finished.
+
+The build copies the static HTML/CSS/JS, logo, console screenshot and local badges into `build/site/` and adds `.nojekyll`. It does not execute Python in visitors' browsers. The page's frame encoder is a local JavaScript demonstration; actual TCP channels use the separate `dirtyshare web` process on the user's machine.
+
+The site uses relative asset URLs so it works under `/DirtyShare/`. Links to source documentation use explicit GitHub URLs. Installation uses the public GitHub source because the project is not on PyPI yet.
+
+## Publish updates
+
+The Pages workflow builds and validates the artifact, uploads it, and deploys through the `github-pages` environment. It runs on relevant pushes to main and supports manual dispatch. The repository's Pages source is GitHub Actions (`build_type: workflow`). Deployment permissions are limited to repository reads, Pages writes and the OIDC token used by GitHub Pages.
+
+Before committing, reread and synchronize [SUMMARY.md](../SUMMARY.md) and [SKILL.md](../SKILL.md). Validate the generated site after source changes. Keep local paths, execution identifiers, credentials, build outputs, environments and native binaries out of public commits.
+
+Verify the workflow's deployment result and the public URL before reporting an update as live. Do not infer deployment success from a push or a configured workflow alone.

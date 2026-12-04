@@ -1,0 +1,18 @@
+[package]
+name = "dshare"
+version = "0.1.0-dev"
+edition = "2021"
+description = "Thin safe owner for the dshare byte-message C library"
+license = "MIT"
+build = "build.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[[example]]
+name = "send"
+path = "../../examples/rust/send.rs"
+
+[[example]]
+name = "receive"
+path = "../../examples/rust/receive.rs"

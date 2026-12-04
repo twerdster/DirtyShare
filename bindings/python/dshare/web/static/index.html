@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="dirtyshare-token" content="{{DIRTYSHARE_TOKEN}}">
+  <meta name="description" content="A local console for small messages between languages and devices.">
+  <title>DirtyShare · Channel console</title>
+  <link rel="icon" type="image/png" href="/logo.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="DirtyShare home"><img src="/logo.png" alt="" width="49" height="49"><span>DirtyShare<span class="brand-caption">LET YOUR DATA DANCE</span></span></a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav aria-label="Main navigation">
+        <button class="nav-item selected" type="button" aria-current="page"><span class="nav-symbol">⌘</span> Channel console</button>
+        <button class="nav-item" id="show-quickstart" type="button"><span class="nav-symbol">&gt;_</span> CLI quickstart</button>
+        <button class="nav-item" id="show-protocol" type="button"><span class="nav-symbol">{ }</span> Wire protocol</button>
+      </nav>
+      <div class="sidebar-note"><div class="note-line"></div><strong>Small by design.</strong><p>One channel.<br>Any language.<br>Your machine.</p><span class="tiny-tag">EARLY ALPHA</span></div>
+      <footer class="sidebar-footer"><span class="connection-indicator" id="server-indicator"></span><span id="server-label">Checking local bridge</span><code id="version">—</code></footer>
+    </aside>
+
+    <main>
+      <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong>Console</strong></div><span class="local-pill">LOCAL WORKSPACE</span></header>
+      <div class="workspace">
+        <section class="page-heading"><div><p class="eyebrow">BYTES WITHOUT THE BAGGAGE</p><h1>Channel console<span class="heading-dot">.</span></h1><p class="intro">Send a message. Catch it in another language.</p></div><button class="button demo-button" id="run-demo" type="button"><span aria-hidden="true">✦</span> Run loopback demo</button></section>
+
+        <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+
+        <section class="panel connection-panel" aria-labelledby="connection-title">
+          <div class="panel-title"><div><span class="section-mark" aria-hidden="true"></span><h2 id="connection-title">Connection</h2></div><span class="state-label" id="channel-state">Disconnected</span></div>
+          <form id="connection-form" class="connection-form">
+            <div class="field endpoint-field"><label for="endpoint">Endpoint</label><div class="input-with-label"><span>TCP</span><input id="endpoint" name="endpoint" value="tcp://127.0.0.1:9000" spellcheck="false" autocomplete="off" required aria-describedby="connection-help"></div></div>
+            <div class="field"><label for="role">Role</label><select id="role" name="role"><option value="connect">Connect to peer</option><option value="listen">Listen for peer</option></select></div>
+            <div class="field timeout-field"><label for="timeout">Timeout · ms</label><input id="timeout" type="number" min="1" max="5000" value="3000" required></div>
+            <button class="button primary connect-button" id="connect" type="submit">Connect</button>
+          </form>
+          <p class="helper" id="connection-help">Start a listener on the other side, then connect. A channel has one peer.</p>
+        </section>
+
+        <div class="console-grid">
+          <div class="message-column">
+            <section class="panel compose-panel" aria-labelledby="compose-title">
+              <div class="panel-title"><div><span class="section-mark coral" aria-hidden="true"></span><h2 id="compose-title">Compose a message</h2></div><span class="mono-label" id="payload-size">0 B</span></div>
+              <div class="compose-toolbar"><label for="encoding">Payload format</label><select id="encoding"><option value="utf8">UTF-8 text</option><option value="hex">Hexadecimal</option><option value="base64">Base64</option></select></div>
+              <label for="payload" class="visually-hidden">Message payload</label><textarea id="payload" spellcheck="false" aria-describedby="payload-help">{
+  "hello": "world",
+  "from": "DirtyShare"
+}</textarea>
+              <div class="compose-footer"><span class="helper" id="payload-help">UTF-8 bytes · max 1 MiB</span><button class="button primary" id="send" type="button" disabled>Send message</button></div>
+              <p class="connect-hint" id="connect-hint">Connect a channel to send, or try the loopback demo.</p>
+            </section>
+
+            <section class="panel receive-panel" aria-labelledby="receive-title">
+              <div class="panel-title"><div><span class="section-mark mint" aria-hidden="true"></span><h2 id="receive-title">Received message</h2></div><button class="button secondary small" id="receive" type="button" disabled>Receive next</button></div>
+              <div id="received-empty" class="received-empty"><div class="empty-glyph" aria-hidden="true">{ }</div><p>Your next message lands here.</p><span>Text, binary, or a little hello.</span></div>
+              <div id="received-content" class="hidden"><div class="receive-meta"><span id="received-size"></span><button id="download" class="text-button" type="button">Save bytes</button></div><pre id="received-text" tabindex="0"></pre><div class="receive-meta bottom"><span id="received-format"></span><span id="received-time"></span></div></div>
+            </section>
+          </div>
+
+          <aside class="activity-column">
+            <section class="panel session-panel" aria-labelledby="session-title"><div class="panel-title"><div><h2 id="session-title">This session</h2></div><span class="mono-label">DS01</span></div><div class="session-stats"><div><span>Sent</span><strong id="sent-total">0 B</strong></div><div><span>Received</span><strong id="received-total">0 B</strong></div></div><div class="session-bottom"><span>Transport</span><strong>TCP · framed messages</strong></div></section>
+            <section class="panel activity-panel" aria-labelledby="activity-title"><div class="panel-title"><div><h2 id="activity-title">Activity</h2></div><button class="text-button" id="clear-activity" type="button">Clear</button></div><ol id="activity-list" class="activity-list"><li class="activity-placeholder">A quiet dance floor.<br>Your channel events will appear here.</li></ol></section>
+            <section class="quick-note"><span class="code-symbol" aria-hidden="true">&lt;/&gt;</span><h3>Same message. Different language.</h3><p>C, C++, Rust, and Python peers share the same eight-byte frame header.</p><button class="text-button" id="show-protocol-inline" type="button">Explore the protocol</button></section>
+          </aside>
+        </div>
+        <footer class="workspace-footer"><span>Made for the space between your programs.</span><span>🕺 DirtyShare · local console</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="help-dialog"><div class="dialog-heading"><h2 id="help-title">CLI quickstart</h2><button class="text-button" id="close-help" type="button">Close</button></div><div id="help-body"></div></dialog>
+  <noscript>This console needs JavaScript to communicate with the local bridge.</noscript>
+</body>
+</html>

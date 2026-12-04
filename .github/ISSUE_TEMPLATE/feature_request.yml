@@ -1,0 +1,23 @@
+name: Feature request
+description: Describe a concrete use case and its constraints.
+title: "feature: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and workload
+      description: What needs to communicate? Include payload sizes, rate, latency needs and ownership requirements.
+    validations:
+      required: true
+  - type: textarea
+    id: targets
+    attributes:
+      label: Platforms and languages
+      description: Include actual device/runtime versions and whether peers are on the same machine.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior and alternatives
+      description: Describe the simplest API that solves the problem and alternatives you considered.
