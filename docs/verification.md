@@ -21,6 +21,14 @@ Total: **61 integration cases**. Binary payloads include embedded NUL and non-UT
 
 Native-build command outputs are stored in `build/verification.json`; current CLI/web/source checks are in `build/cli-web-verification.json`, and distribution hashes and installed results are in `build/package-verification.json`. CTest retains `build/Testing/Temporary/LastTest.log`. The install smoke test lives under `build/consumer-smoke/`, with the staged installation under `build/install-smoke/`. These generated build artifacts are ignored by Git.
 
+## Research revision and startup correction
+
+The research-focused site revision fc92548 was published by [Pages run 47361817795](https://github.com/twerdster/DirtyShare/actions/runs/47361817795); the updated public page returned HTTP 200 and was visually checked. Five site artifact checks and four updated installed-wheel cases passed locally.
+
+Main b84eb8e added an eighth web case proving that startup and an actual TCP echo do not require reverse DNS. Its [CI run 47365231039](https://github.com/twerdster/DirtyShare/actions/runs/47365231039) passed on both macOS and Ubuntu, including installed-wheel checks. Main therefore has 62 cases in that configured runtime matrix; the original 61-case local snapshot above remains historical. The preceding macOS startup failure motivated the correction, but its exact blocked stack was not captured.
+
+The separate [research-user trials](research-trials.md) record three Claude rounds, clean-installed acceptance and two unmerged draft PRs. Their combined-tree results are separate from main and from the original native verification above.
+
 ## Repeat the relevant checks
 
 From the project root:
