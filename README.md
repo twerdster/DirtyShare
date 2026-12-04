@@ -40,7 +40,7 @@ One Python package includes the library, `dirtyshare` command and local browser 
 
 C, C++ and Rust can use the optional native SDK. Both implementations share the documented DS01 protocol, so a Python sender can talk to a C++ or Rust receiver.
 
-**Early alpha:** API and protocol compatibility may change. Existing TCP checks have macOS and hosted Ubuntu evidence. The new shared-buffer implementation has local macOS checks; hosted Linux verification is pending. Mobile/ESP32 packaging remains planned; the MATLAB shared-buffer reader is source only and has not been built or run. No package has been published to PyPI. See [platform status](docs/platforms.md).
+**Early alpha:** API and protocol compatibility may change. Existing TCP checks have macOS and hosted Ubuntu evidence. The shared-buffer implementation passed local macOS checks and hosted Ubuntu CI; the new hosted macOS job is queued. Mobile/ESP32 packaging remains planned; the MATLAB shared-buffer reader is source only and has not been built or run. No package has been published to PyPI. See [platform status](docs/platforms.md).
 
 ## For the small connections in your experiment
 

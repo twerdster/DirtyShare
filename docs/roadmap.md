@@ -10,9 +10,9 @@ DirtyShare focuses on small research setups: a few scripts, native programs and 
 - [ ] Record hosted Linux and macOS CI evidence and its limits in the verification documentation.
 - [ ] Maintain cross-language conformance checks for framing, empty messages, message bounds, deadlines and disconnects. These contracts already exist; qualification must preserve them.
 - [ ] Exercise native and pure-Python disconnect, timeout and malformed-peer cases across operating systems.
-- [ ] Publish reproducible latency, throughput and CPU measurements with payload sizes and correctness checks.
+- [x] Publish [exploratory shared-buffer/TCP handoff measurements](shared-memory-performance.md), raw samples and correctness checks; broader comparisons remain future work.
 - [x] Add persistent named shared bytes with checked offset reads/writes, explicit close/unlink ownership and Python/C/C++/Rust interoperability.
-- [ ] Complete hosted Linux qualification for the new shared-buffer API; local macOS checks do not establish it.
+- [x] Complete hosted Linux qualification for the new shared-buffer API: [Ubuntu CI](https://github.com/twerdster/DirtyShare/actions/runs/47399390372) passed on 70e7f2d; new hosted macOS remains queued.
 
 ## Connect the next lab tools
 

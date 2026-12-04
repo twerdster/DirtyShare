@@ -55,7 +55,7 @@ Names contain 1–63 ASCII letters, digits, `_` or `-`. Capacity is positive and
 
 Operations that acquire the cross-process lock accept `timeout_ms` in Python and C/C++; Rust provides timeout variants. The default is 5000: `-1` waits indefinitely, `0` makes one lock attempt, and a positive value bounds lock contention with a monotonic deadline. This is not a whole-call deadline: allocation, copying, OS setup and waiting for Python's per-handle thread lock are outside it. There is no wait-for-change operation.
 
-Data objects are private to the current user with mode `0600`. Stable lock sidecars under `/tmp/dirtyshare-<uid>/` remain after unlink so live handles continue to share one lock domain. Only cooperating access through this contract is synchronized; same-user code can access OS objects directly. The implementation targets desktop macOS/Linux, not Windows, iOS, Android or ESP32 shared-memory APIs. Local macOS interoperability has been checked; hosted Linux verification for this new API is pending.
+Data objects are private to the current user with mode `0600`. Stable lock sidecars under `/tmp/dirtyshare-<uid>/` remain after unlink so live handles continue to share one lock domain. Only cooperating access through this contract is synchronized; same-user code can access OS objects directly. The implementation targets desktop macOS/Linux, not Windows, iOS, Android or ESP32 shared-memory APIs. Local macOS and [hosted Ubuntu interoperability checks](https://github.com/twerdster/DirtyShare/actions/runs/47399390372) passed. The new hosted macOS job is queued.
 
 ## Native examples
 

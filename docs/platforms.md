@@ -7,7 +7,7 @@ TCP channels use numeric IPv4 endpoints such as `tcp://127.0.0.1:7000`, in both 
 | Area | Scope |
 | --- | --- |
 | TCP on macOS and Linux | Existing local macOS and hosted macOS/Ubuntu checks; see the live CI workflow for the current revision |
-| Shared buffers on macOS and Linux | Implemented for both; local macOS checks, hosted Linux verification pending |
+| Shared buffers on macOS and Linux | Local macOS and hosted Ubuntu checks passed; new hosted macOS job queued |
 | C | TCP ABI in [dshare.h](../include/dshare.h); shared-buffer ABI in [dshare_shared.h](../include/dshare_shared.h) |
 | C++ | Thin TCP and shared-buffer owners/examples over the C ABI |
 | Python | Default standard-library TCP and shared-buffer implementations; explicit optional native backends |

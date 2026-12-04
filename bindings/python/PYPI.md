@@ -76,7 +76,7 @@ The default implementation needs no native binary. `NativeSharedBuffer` explicit
 
 ## Scope
 
-Early alpha with numeric IPv4 TCP endpoints, one peer per channel, bounded messages and explicit timeouts. TCP payloads are plaintext and unauthenticated. The web bridge binds only to loopback. Named shared buffers target same-user desktop macOS/Linux processes. Existing TCP checks have macOS and hosted Ubuntu evidence; shared-buffer checks are local macOS, with hosted Linux verification pending. The MATLAB shared-buffer reader is unbuilt source only. ESP32 and mobile adapters remain planned.
+Early alpha with numeric IPv4 TCP endpoints, one peer per channel, bounded messages and explicit timeouts. TCP payloads are plaintext and unauthenticated. The web bridge binds only to loopback. Named shared buffers target same-user desktop macOS/Linux processes. Existing TCP checks have macOS and hosted Ubuntu evidence; shared-buffer checks passed on local macOS and hosted Ubuntu; the new hosted macOS job is queued. The MATLAB shared-buffer reader is unbuilt source only. ESP32 and mobile adapters remain planned.
 
 The focus is a small, inspectable connection with minimal setup. There is no broker, schema generator, discovery, durable queue or automatic replay. Applications own payload metadata, acknowledgements, reconnection policy and experiment logging. DirtyShare does not provide hard real-time or safety-critical control.
 
