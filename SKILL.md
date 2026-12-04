@@ -4,11 +4,15 @@ Read SUMMARY.md first and README.md for the current scope, commands and support 
 
 ## Scope and interface
 
+Serve small research connections between known peers: acquisition code to analysis scripts, bounded measurements/results, and CLI/console inspection. Read docs/research.md for the product contract and docs/lab-stream.md for the runnable simulated measurement pair. Keep raw bytes and the four-operation API central. MATLAB and bounded-memory ESP32 trials have priority over broad mobile adapters or general middleware features. Never imply those planned targets are implemented, or that a completion acknowledgement guarantees durable storage.
+
 The confirmed brand/distribution/CLI is: DirtyShare / dirtyshare. Use this name in user-facing material; the local project folder remains dshare. Preserve native ds_* ABI, libdshare, C++/Rust names and dshare import compatibility. The ROOT pyproject.toml is canonical; Python source is under bindings/python. Default Channel/connect/listen uses pure standard-library sockets; optional NativeChannel/native_connect/native_listen selects ctypes explicitly. No automatic native fallback or mandatory C build. Public C ABI in include/dshare.h remains four operations, one peer, one caller per handle; no C++ exceptions or Rust panics cross it. Shared memory and mobile/embedded adapters remain planned.
 
 Preserve message boundaries, zero-length messages, bounds checks, caller buffer ownership and explicit timeout/connection semantics. Receive-buffer-too-small keeps the pending message. Partial-frame failure invalidates the channel; do not silently reconnect or replay uncertain deliveries. Keep numeric IPv4-only limitations explicit until expanded.
 
 ## Build and validation
+
+For the research example, install the package, run `python3 examples/python/lab_stream.py receive` in one terminal and `python3 examples/python/lab_stream.py send` in another. Both peers must agree on `--count` and endpoint. The example caps frames at 4 KiB, checks records, waits for an explicit end/ack exchange, and does not reconnect/replay. Its initial listener wait is indefinite; subsequent I/O uses five-second deadlines. Keep actual-use feedback separate from claims of platform or hardware validation.
 
 Use CMake 3.20+, `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release`, `cmake --build build`, and `ctest --test-dir build --output-on-failure`. Build Rust examples with `cargo build --manifest-path bindings/rust/Cargo.toml --examples`, then run `python3 tests/test_bindings.py` and `python3 tests/test_protocol.py`. Explicit native source-checkout Python loading finds build/libdshare automatically; use DSHARE_LIBRARY for an alternate native library. Default Python channels do not load it. Tests should use loopback and short bounded operations. Do not repeat old performance runs unless a new question justifies them.
 

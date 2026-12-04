@@ -3,7 +3,7 @@
 </p>
 
 <h1 align="center">DirtyShare</h1>
-<p align="center"><strong>Let your data dance. 🕺</strong><br>Small messages. Simple APIs. A common language for your programs.</p>
+<p align="center"><strong>Simple connections for research code. 🕺</strong><br>Move measurements between scripts, native programs, and lab devices. Get back to the experiment.</p>
 <p align="center"><a href="https://twerdster.github.io/DirtyShare/">Project website</a> · <a href="https://github.com/twerdster/DirtyShare">GitHub repository</a></p>
 
 <p align="center">
@@ -32,11 +32,26 @@
 
 <p align="center"><a href="#quick-start">Quick start</a> · <a href="#python-api">Python API</a> · <a href="docs/cli.md">CLI</a> · <a href="docs/web.md">Web console</a> · <a href="#optional-native-sdk">Native SDK</a> · <a href="docs/roadmap.md">Roadmap</a></p>
 
-DirtyShare exchanges complete byte messages between programs over TCP. One Python package includes the library, `dirtyshare` command and local browser console. The default implementation uses Python's standard library, with no runtime dependencies, native build or CLI/web extras.
+DirtyShare is for the small connections in a research setup: acquisition code sending measurements to an analysis script, a prototype passing results to another language, or a researcher checking what a peer actually sent. Two known programs exchange complete byte messages over TCP on one computer or a trusted lab network.
+
+One Python package includes the library, `dirtyshare` command and local browser console. The default implementation uses Python's standard library, with no runtime dependencies, native build or CLI/web extras. Start with bytes, choose your own payload format, and inspect messages with the included tools.
 
 C, C++ and Rust can use the optional native SDK. Both implementations share the documented DS01 protocol, so a Python sender can talk to a C++ or Rust receiver.
 
 **Early alpha:** API and protocol compatibility may change. Local verification covers macOS, and hosted Linux CI has passed. Current workflow status appears above. Mobile/ESP32 packaging, MATLAB and shared-memory transport are planned. No package has been published to PyPI. See [platform status](docs/platforms.md).
+
+## For the small connections in your experiment
+
+| Research task | Use DirtyShare for |
+| --- | --- |
+| Acquisition program → analysis script | Send a measurement or a bounded batch from C/C++/Rust to Python |
+| One script → another | Pass JSON metadata or agreed binary bytes over one persistent connection |
+| Check an unfamiliar peer | Send a known payload with the CLI; inspect text, hex or base64 in the local console |
+| MATLAB ↔ instrument or ESP32 | Priority roadmap work; adapters and device validation are **not available yet** |
+
+The promise is a short setup path, an understandable protocol and visible messages. You do not need a broker, generated schemas or a background service. The [research scope](docs/research.md) defines the intended workflows and limits; the [lab walkthrough](docs/lab-stream.md) sends simulated measurements and confirms they were processed.
+
+DirtyShare fits a few known peers with small messages and application-controlled encoding. Discovery, many subscribers, durable delivery, remote authentication and hard real-time control call for different infrastructure. This library does not provide experiment storage or a safety-critical control layer.
 
 ## Quick start
 
@@ -74,7 +89,7 @@ The web command serves `http://127.0.0.1:8765/` and opens a browser. It uses a l
 
 [![DirtyShare local web console](docs/images/console-preview.jpg)](docs/web.md)
 
-The [CLI guide](docs/cli.md) covers files, standard input, hex/base64 and output formats. The [web guide](docs/web.md) covers channels, HTTP routes and loopback-only access. Both tools are part of the same install.
+The [CLI guide](docs/cli.md) covers files, standard input, hex/base64 and output formats. The [web guide](docs/web.md) covers channels, HTTP routes and loopback-only access. Both tools are part of the same install. For repeated measurements on one connection, run the [two-terminal lab example](docs/lab-stream.md).
 
 ## Python API
 

@@ -1,6 +1,16 @@
 # Architecture
 
-dshare is an experimental, original implementation for exchanging bounded byte messages. Python provides a standard-library TCP backend used by the Python API, CLI and local browser bridge. The optional native C99 backend supports C/C++, Rust and explicit Python native calls. Both speak DS01. No source from the unlicensed DirtyDataSharing repository is included.
+DirtyShare is an experimental, original implementation for exchanging bounded byte messages in small research setups. It connects scripts, native acquisition or analysis programs, and planned lab-device adapters between known peers. The aim is a short, inspectable path from a measurement or experiment command in one program to bytes in another.
+
+Python provides a standard-library TCP backend used by the Python API, CLI and local browser bridge. The optional native C99 backend supports C/C++, Rust and explicit Python native calls. Both speak DS01. No source from the unlicensed DirtyDataSharing repository is included.
+
+## Design scope
+
+Keep the basic connection usable without a broker, schema generator or background service. The library supplies message boundaries, configured bounds and explicit I/O deadlines; applications decide what their payloads mean and what confirmation an experiment needs. The CLI and local console help inspect that connection without writing a separate test client.
+
+The current implementations cover Python, C, C++ and Rust on the desktop platforms recorded in the [support matrix](platforms.md). MATLAB and a bounded-memory ESP32 example are priority planned integrations. Swift, Android and other adapters should follow concrete workflows and device validation. A language or device appearing in the roadmap is not an existing support claim.
+
+This scope is experimental data exchange, not hard real-time scheduling or safety-critical control. Preserve explicit connection failures rather than silently reconnecting and replaying an experiment command whose delivery is uncertain.
 
 ## Layers
 
@@ -32,7 +42,9 @@ The initial API copies payload bytes. It deliberately leaves payload schemas to 
 
 A narrow C ABI allows direct C/C++ calls and thin native bindings. Rust uses `extern "C"`; explicit Python native calls use `ctypes`. Default Python calls implement DS01 directly and require no native binary. Swift could import C, and Android's JVM languages could use JNI; those adapters remain planned. See [platform status](platforms.md).
 
-Shared memory could later avoid transport copies on a single device, but requires explicit buffer lifetime, synchronization and crash handling. A future zero-copy API must expose acquire/release ownership; it cannot promise the same buffer lifetime as today's copying calls. Planned backends are listed in the [roadmap](roadmap.md).
+An optional numeric-array envelope may later standardize dtype, shape, byte order and array order for a particular lab workflow. No such envelope or automatic array conversion is implemented today. It must remain separate from the byte-message core and be verified across its participating languages.
+
+Shared memory should be considered only for a demonstrated workload that needs it. It could avoid transport copies on a single device, but requires explicit buffer lifetime, synchronization and crash handling. A future zero-copy API must expose acquire/release ownership; it cannot promise the same buffer lifetime as today's copying calls. Planned backends are listed in the [roadmap](roadmap.md).
 
 ## Build and load the existing bindings
 

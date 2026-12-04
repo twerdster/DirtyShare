@@ -1,6 +1,8 @@
 # DirtyShare 🕺
 
-Small byte messages across languages, with a command line and local browser console.
+Simple connections for research code, with a command line and local browser console.
+
+Send measurements between an acquisition program and an analysis script, pass results between languages, or inspect a peer without writing another test client. DirtyShare serves small experiments with two known peers on one computer or a trusted lab network. You choose the payload format; it carries complete byte messages.
 
 DirtyShare's default Python backend uses only the standard library. The Python API, CLI and web console work without compiling a native library or setting library-path environment variables. The DS01 protocol also connects to the project's C, C++ and Rust implementations.
 
@@ -51,6 +53,10 @@ The `dshare` Python import remains available for compatibility. The optional nat
 
 ## Scope
 
-Early alpha with numeric IPv4 TCP endpoints, one peer per channel, bounded messages and explicit timeouts. TCP payloads are plaintext and unauthenticated. The web bridge binds only to loopback. Mobile/embedded packaging, MATLAB and shared-memory transport remain planned. Source and wheel behavior have been tested locally on macOS; other platforms need validation.
+Early alpha with numeric IPv4 TCP endpoints, one peer per channel, bounded messages and explicit timeouts. TCP payloads are plaintext and unauthenticated. The web bridge binds only to loopback. MATLAB and ESP32 are priority planned targets; mobile adapters and shared-memory transport are also unimplemented. macOS has local verification and hosted Ubuntu CI has passed.
+
+The focus is a small, inspectable connection with minimal setup. There is no broker, schema generator, discovery, durable queue or automatic replay. Applications own payload metadata, acknowledgements, reconnection policy and experiment logging. DirtyShare does not provide hard real-time or safety-critical control.
+
+See the [research scope](https://github.com/twerdster/DirtyShare/blob/main/docs/research.md) and [simulated measurement walkthrough](https://github.com/twerdster/DirtyShare/blob/main/docs/lab-stream.md).
 
 MIT licensed.

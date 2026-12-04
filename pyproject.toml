@@ -5,17 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dirtyshare"
 version = "0.1.0.dev0"
-description = "Small byte messages across languages, with a CLI and local web console"
+description = "Simple connections for research code, with a CLI and local web console"
 readme = "bindings/python/PYPI.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["ipc", "tcp", "messaging", "cli", "interoperability"]
+keywords = ["research", "lab", "tcp", "messaging", "interoperability"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
   "Topic :: System :: Networking",
+  "Topic :: Scientific/Engineering",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 
