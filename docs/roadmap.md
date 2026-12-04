@@ -11,16 +11,18 @@ DirtyShare focuses on small research setups: a few scripts, native programs and 
 - [ ] Maintain cross-language conformance checks for framing, empty messages, message bounds, deadlines and disconnects. These contracts already exist; qualification must preserve them.
 - [ ] Exercise native and pure-Python disconnect, timeout and malformed-peer cases across operating systems.
 - [ ] Publish reproducible latency, throughput and CPU measurements with payload sizes and correctness checks.
+- [x] Add persistent named shared bytes with checked offset reads/writes, explicit close/unlink ownership and Python/C/C++/Rust interoperability.
+- [ ] Complete hosted Linux qualification for the new shared-buffer API; local macOS checks do not establish it.
 
 ## Connect the next lab tools
 
-- [ ] Add a MATLAB MEX adapter and an actual MATLAB round trip.
+- [ ] Build and run the existing MATLAB `getShared(name, offset, size)` MEX reader source in MATLAB, then record an actual cross-language round trip.
 - [ ] Add a bounded-memory ESP-IDF TCP example, document its buffer/heap budget and deadlines, and test on an ESP32 against a desktop peer.
 - [ ] Consider an optional, narrow numeric-array envelope with explicit dtype, shape, byte order and array order. Validate conversion across the languages that use it; keep raw byte messages and the core API independent of it.
 - [ ] Improve setup diagnostics and examples from observed lab workflows; preserve the ability to inspect messages through the CLI and local console.
 - [ ] Document deliberate reconnect and application acknowledgements without silently replaying experiment commands whose delivery is uncertain.
 
-MATLAB and ESP32 remain planned until their implementations and actual round trips are verified. The purpose of these adapters is a small working connection, not a general instrument-control framework.
+The MATLAB shared-buffer reader is source only, with no MATLAB build or runtime result. ESP32 implementation and hardware validation remain planned. The purpose of these adapters is a small working connection, not a general instrument-control framework.
 
 ## Broaden support when a workflow needs it
 
@@ -32,10 +34,10 @@ MATLAB and ESP32 remain planned until their implementations and actual round tri
 
 ## Evaluate only against a concrete need
 
-- [ ] Persistent shared-memory channels with explicit ownership and recovery semantics.
 - [ ] Optional zero-copy acquire/commit/release API.
+- [ ] Shared-memory support beyond same-user desktop macOS/Linux, when a concrete platform workflow requires it.
 - [ ] IPv6 and hostname resolution.
 - [ ] Secure transport or integration guidance for an authenticated encrypted channel.
 - [ ] Multi-peer services or asynchronous polling without changing simple channel semantics.
 
-Changes should keep the basic byte-message API small. A new transport must document its actual platform constraints and preserve or explicitly expose differences in ownership and failure behavior. The default workflow should not require a broker, schema generator or background service. Discovery and broader distributed-messaging features are outside the current focus. DirtyShare does not provide hard real-time scheduling or a safety-critical control system.
+Changes should keep the basic byte-message and shared-range APIs small. Shared buffers provide current snapshots, not queues or crash-transactional updates; applications own their payload layout and recovery. A new transport must document its actual platform constraints and preserve or explicitly expose differences in ownership and failure behavior. The default workflow should not require a broker, schema generator or background service. Discovery and broader distributed-messaging features are outside the current focus. DirtyShare does not provide hard real-time scheduling or a safety-critical control system.

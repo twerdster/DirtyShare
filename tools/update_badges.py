@@ -16,7 +16,7 @@ BADGES = [
     ('python', 'Python', 'stdlib', '3776AB', 'python'),
     ('cli', 'CLI', 'included', '16a34a', 'gnubash'),
     ('web', 'Web', 'local console', '16a34a', None),
-    ('matlab', 'MATLAB', 'planned', '64748b', None),
+    ('matlab', 'MATLAB', 'source only', '64748b', None),
     ('swift', 'Swift', 'planned', '64748b', 'swift'),
     ('kotlin', 'Kotlin', 'planned', '64748b', 'kotlin'),
     ('macos', 'macOS', 'local tests', '16803d', 'apple'),

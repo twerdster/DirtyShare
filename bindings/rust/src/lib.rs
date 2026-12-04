@@ -112,3 +112,6 @@ fn check(status: i32, required: u32) -> Result<()> {
 }
 pub fn connect(endpoint: &str) -> Result<Channel> { Channel::connect(endpoint) }
 pub fn listen(endpoint: &str) -> Result<Channel> { Channel::listen(endpoint) }
+
+mod shared;
+pub use shared::{SharedBuffer, unlink_shared};

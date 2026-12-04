@@ -18,6 +18,7 @@ cargo build --manifest-path bindings/rust/Cargo.toml --examples
 python3 tests/test_bindings.py
 python3 tests/test_protocol.py
 python3 tests/test_python_backend.py
+python3 tests/test_shared.py --native --c build/dshare_shared --cpp build/dshare_cpp_shared --rust bindings/rust/target/debug/examples/shared_buffer
 python3 tests/test_cli.py
 python3 tests/test_web.py
 ```

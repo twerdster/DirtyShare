@@ -1,14 +1,14 @@
 # Architecture
 
-DirtyShare is an experimental, original implementation for exchanging bounded byte messages in small research setups. It connects scripts, native acquisition or analysis programs, and planned lab-device adapters between known peers. The aim is a short, inspectable path from a measurement or experiment command in one program to bytes in another.
+DirtyShare is an experimental, original implementation for exchanging bytes in small research setups. TCP channels carry bounded messages between known peers. Named shared buffers expose persistent byte ranges to cooperating same-user programs on one macOS/Linux computer. Applications choose between messages and snapshots according to their workflow.
 
-Python provides a standard-library TCP backend used by the Python API, CLI and local browser bridge. The optional native C99 backend supports C/C++, Rust and explicit Python native calls. Both speak DS01. No source from the unlicensed DirtyDataSharing repository is included.
+Python provides standard-library TCP and shared-buffer implementations. The CLI and local browser bridge use TCP. The optional native C99 library supports C/C++, Rust and explicit Python native calls for both APIs. Both TCP implementations speak DS01; shared buffers use a separate documented memory format. No source from the unlicensed DirtyDataSharing repository is included.
 
 ## Design scope
 
 Keep the basic connection usable without a broker, schema generator or background service. The library supplies message boundaries, configured bounds and explicit I/O deadlines; applications decide what their payloads mean and what confirmation an experiment needs. The CLI and local console help inspect that connection without writing a separate test client.
 
-The current implementations cover Python, C, C++ and Rust on the desktop platforms recorded in the [support matrix](platforms.md). MATLAB and a bounded-memory ESP32 example are priority planned integrations. Swift, Android and other adapters should follow concrete workflows and device validation. A language or device appearing in the roadmap is not an existing support claim.
+The current implementations cover Python, C, C++ and Rust on the desktop platforms recorded in the [support matrix](platforms.md). A MATLAB shared-buffer reader exists as MEX source only; it has not been built or run. MATLAB runtime validation and a bounded-memory ESP32 example remain priorities. Swift, Android and other adapters should follow concrete workflows and device validation. A language or device appearing in the roadmap is not an existing support claim.
 
 This scope is experimental data exchange, not hard real-time scheduling or safety-critical control. Preserve explicit connection failures rather than silently reconnecting and replaying an experiment command whose delivery is uncertain.
 
@@ -38,13 +38,29 @@ An idle timeout can be retried. A timeout after any frame bytes have transferred
 
 ## Interoperability boundary
 
-The initial API copies payload bytes. It deliberately leaves payload schemas to applications. Agree on numeric types, byte order, shapes and schema versions; do not transmit compiler-dependent struct layouts, object pointers, mutexes or language-owned containers.
+Both APIs copy payload bytes. They leave payload schemas to applications. Agree on numeric types, byte order, shapes and schema versions; do not exchange compiler-dependent struct layouts, object pointers, mutexes or language-owned containers.
 
 A narrow C ABI allows direct C/C++ calls and thin native bindings. Rust uses `extern "C"`; explicit Python native calls use `ctypes`. Default Python calls implement DS01 directly and require no native binary. Swift could import C, and Android's JVM languages could use JNI; those adapters remain planned. See [platform status](platforms.md).
 
 An optional numeric-array envelope may later standardize dtype, shape, byte order and array order for a particular lab workflow. No such envelope or automatic array conversion is implemented today. It must remain separate from the byte-message core and be verified across its participating languages.
 
-Shared memory should be considered only for a demonstrated workload that needs it. It could avoid transport copies on a single device, but requires explicit buffer lifetime, synchronization and crash handling. A future zero-copy API must expose acquire/release ownership; it cannot promise the same buffer lifetime as today's copying calls. Planned backends are listed in the [roadmap](roadmap.md).
+## Named shared-buffer path
+
+```text
+Python SharedBuffer                    C / C++ / Rust / Python NativeSharedBuffer
+        |                                             |
+stdlib ctypes + mmap + flock             dshare_shared.h + native implementation
+        |                                             |
+        +------ POSIX named bytes + stable file lock --+
+```
+
+`SharedBuffer.create` exclusively creates a fixed-size, initially zero-filled object. `open` attaches to an existing object; both keep a persistent mapping until close. Each read/write copies a bounds-checked range under a shared/exclusive cross-process file lock. `read_into` reuses caller storage. This is a snapshot API with no queue, notification or zero-copy view; multiple calls are not one transaction.
+
+Close detaches without removing the name. The owner explicitly unlinks after peers finish; existing mappings survive unlink, and later recreation produces a distinct object. Stable private lock sidecars remain after unlink. A process dying mid-write can leave partial bytes despite automatic OS lock release. Reinitialize or recreate before trusting that state. Open fresh handles after `fork`.
+
+Shared-buffer timeouts bound only file-lock contention: `-1` waits, `0` makes one attempt, positive values use a monotonic deadline. They exclude byte copying, allocation, OS setup and Python's per-handle thread-lock wait. Use one caller per native handle; Python serializes calls and close. No automatic reconnect, resize, cleanup or recovery protocol is added.
+
+The [shared-memory guide](shared-memory.md) explains ownership and examples. [`dshare_shared.h`](../include/dshare_shared.h) defines the separate C ABI; the [format contract](shared-memory-format.md) defines the portable 128-byte header, naming and locks. This new format does not attach to the original Boost/native-struct object. It targets same-user desktop macOS/Linux processes; other platform shared-memory mechanisms are unimplemented. A future zero-copy API would need explicit acquire/release ownership and is outside these copying calls.
 
 ## Build and load the existing bindings
 
@@ -68,7 +84,7 @@ export PYTHONPATH="$PWD/bindings/python"
 
 Start `python3 examples/python/receive.py tcp://127.0.0.1:7001`, then run `python3 examples/python/send.py tcp://127.0.0.1:7001 "hello"` in the other terminal. Default `connect`/`listen` calls always use the standard-library Python backend; there is no automatic native-library discovery or fallback decision for those calls.
 
-To use the C library explicitly, choose `dshare.native_connect`, `dshare.native_listen` or `dshare.NativeChannel`. `DSHARE_LIBRARY` selects its shared library, for example `export DSHARE_LIBRARY="$PWD/build/libdshare.dylib"` on macOS or `$PWD/build/libdshare.so` on Linux. The variable does not affect default Python channels, build the library or install a binary.
+To use the C library explicitly, choose `dirtyshare.native_connect`, `dirtyshare.native_listen`, `dirtyshare.NativeChannel` or `dirtyshare.NativeSharedBuffer`. `DSHARE_LIBRARY` selects its shared library, for example `export DSHARE_LIBRARY="$PWD/build/libdshare.dylib"` on macOS or `$PWD/build/libdshare.so` on Linux. The variable does not affect default Python APIs, build the library or install a binary.
 
 For Rust, the crate links the same C shared library. Set an absolute build directory and build its examples before starting either peer:
 

@@ -20,7 +20,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="header wrap">
     <a class="brand" href="#" aria-label="DirtyShare home"><img src="assets/logo.png" width="30" height="34" alt=""><span>DirtyShare</span></a>
-    <nav aria-label="Main navigation"><a href="#demo">Demo</a><a href="#start">Install</a><a href="#languages">Languages</a><a href="https://github.com/twerdster/DirtyShare">GitHub</a></nav>
+    <nav aria-label="Main navigation"><a href="#demo">Demo</a><a href="#start">Install</a><a href="#shared-memory">Shared memory</a><a href="#languages">Languages</a><a href="https://github.com/twerdster/DirtyShare">GitHub</a></nav>
   </header>
   <main id="main">
     <section class="hero wrap">
@@ -95,18 +95,41 @@ with dirtyshare.connect(
       </div>
     </section>
 
+    <section id="shared-memory" class="section wrap">
+      <h2>Shared bytes on the same computer.</h2>
+      <p>For a camera frame or an acquisition buffer, create one named region and read or write byte ranges. Python, C, C++ and Rust share the same memory layout. Mappings stay open between calls.</p>
+      <div class="run-grid">
+        <div><div class="code-heading"><span>Writer · run first</span></div><pre><code>from dirtyshare import SharedBuffer
+
+with SharedBuffer.create(
+    "camera", size=1048576
+) as shared:
+    shared.write(b"frame", offset=0)
+# Closing detaches; the named bytes remain.</code></pre></div>
+        <div><div class="code-heading"><span>Reader · another process</span></div><pre><code>from dirtyshare import SharedBuffer
+
+with SharedBuffer.open("camera") as shared:
+    print(shared.read(5, offset=0))  # b'frame'
+
+# Owner cleanup, after all readers finish:
+shared.unlink()</code></pre></div>
+      </div>
+      <p class="small-note">macOS and Linux, same user. Reads and writes copy bytes under a process-shared lock. This is shared state: your application chooses when a frame is ready. It provides no queue or notification; a process dying during a write can leave partial contents. The CLI and web console currently use TCP.</p>
+      <p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/shared-memory.md">Shared-memory guide and language examples</a></p>
+    </section>
+
     <section id="research" class="section wrap">
       <h2>For small research setups.</h2>
       <div class="workflow-grid">
         <article><h3>Acquisition to analysis</h3><p>Pass a measurement or a bounded batch from C, C++, or Rust to a Python analysis script over one persistent connection.</p></article>
         <article><h3>Inspect a peer</h3><p>Send a known payload from the terminal, or use the local console to compose and inspect messages.</p></article>
-        <article><h3>MATLAB and ESP32 <span class="status">Planned</span></h3><p>These are the next research targets. Adapters and real hardware validation are still to come.</p></article>
+        <article><h3>MATLAB and ESP32</h3><p>A MATLAB shared-memory reader is provided as unverified MEX source. ESP32 adapters and real hardware validation are still planned.</p></article>
       </div>
       <p class="fit-note">Two known peers, on one computer or a trusted lab network. Your application chooses encoding, records experiment data and handles acknowledgements. Default message cap: 1 MiB. TCP is plaintext and unauthenticated. <a href="https://github.com/twerdster/DirtyShare/blob/main/docs/research.md">Scope and limits</a></p>
     </section>
 
     <section id="languages" class="section wrap">
-      <div class="languages-grid"><div class="section-copy"><h2>Languages and platforms.</h2><p>Python, C, C++ and Rust use the same DS01 wire format. Native interfaces use the optional C99 library.</p><p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/architecture.md">Build and linking instructions</a></p></div><div class="language-table"><div class="language-row"><strong>Python</strong><span>Standard-library TCP</span><span class="status available">Available</span></div><div class="language-row"><strong>C</strong><span>Four-operation C99 API</span><span class="status available">Available</span></div><div class="language-row"><strong>C++</strong><span>RAII wrapper</span><span class="status available">Available</span></div><div class="language-row"><strong>Rust</strong><span>Safe owner over the C ABI</span><span class="status available">Available</span></div><div class="language-row"><strong>Next</strong><span>MATLAB · ESP32 adapter</span><span class="status">Planned</span></div></div></div>
+      <div class="languages-grid"><div class="section-copy"><h2>Languages and platforms.</h2><p>Python, C, C++ and Rust share TCP framing and the named shared-buffer layout. Native interfaces use the optional C99 library.</p><p><a class="inline-link" href="https://github.com/twerdster/DirtyShare/blob/main/docs/architecture.md">Build and linking instructions</a></p></div><div class="language-table"><div class="language-row"><strong>Python</strong><span>Standard-library TCP and shared buffers</span><span class="status available">Available</span></div><div class="language-row"><strong>C</strong><span>Four-operation C99 API</span><span class="status available">Available</span></div><div class="language-row"><strong>C++</strong><span>RAII wrapper</span><span class="status available">Available</span></div><div class="language-row"><strong>Rust</strong><span>Safe owner over the C ABI</span><span class="status available">Available</span></div><div class="language-row"><strong>MATLAB</strong><span>Shared reader MEX source</span><span class="status">Unverified</span></div></div></div>
       <p class="platform-note">macOS and Linux: hosted CI passed. iOS, Android and ESP32: planned. <a href="https://github.com/twerdster/DirtyShare/blob/main/docs/platforms.md">Full support matrix</a></p>
     </section>
 

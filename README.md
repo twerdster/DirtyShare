@@ -18,7 +18,7 @@
   <a href="#languages"><img src="assets/badges/python.svg" alt="Python standard-library API"></a>
   <a href="docs/cli.md"><img src="assets/badges/cli.svg" alt="CLI: included"></a>
   <a href="docs/web.md"><img src="assets/badges/web.svg" alt="Web: included"></a>
-  <a href="#languages"><img src="assets/badges/matlab.svg" alt="MATLAB: planned"></a>
+  <a href="#languages"><img src="assets/badges/matlab.svg" alt="MATLAB: reader source only, unbuilt"></a>
   <a href="#languages"><img src="assets/badges/swift.svg" alt="Swift: planned"></a>
   <a href="#languages"><img src="assets/badges/kotlin.svg" alt="Kotlin: planned"></a>
 </p>
@@ -30,15 +30,17 @@
   <a href="docs/platforms.md"><img src="assets/badges/esp32.svg" alt="ESP32: planned"></a>
 </p>
 
-<p align="center"><a href="#quick-start">Quick start</a> · <a href="#four-operations-demo">Four operations</a> · <a href="#python-api">Python API</a> · <a href="docs/cli.md">CLI</a> · <a href="docs/web.md">Web console</a> · <a href="#optional-native-sdk">Native SDK</a> · <a href="docs/roadmap.md">Roadmap</a></p>
+<p align="center"><a href="#quick-start">Quick start</a> · <a href="#four-operations-demo">Four operations</a> · <a href="#python-api">Python API</a> · <a href="#shared-memory-on-one-computer">Shared memory</a> · <a href="docs/cli.md">CLI</a> · <a href="docs/web.md">Web console</a> · <a href="#optional-native-sdk">Native SDK</a> · <a href="docs/roadmap.md">Roadmap</a></p>
 
 DirtyShare is for the small connections in a research setup: acquisition code sending measurements to an analysis script, a prototype passing results to another language, or a researcher checking what a peer actually sent. Two known programs exchange complete byte messages over TCP on one computer or a trusted lab network.
+
+For programs on the same macOS or Linux computer, `SharedBuffer` provides persistent named bytes with offset reads and writes. It is shared state: readers take snapshots rather than receive queued messages. Python, C, C++ and Rust use the same documented format.
 
 One Python package includes the library, `dirtyshare` command and local browser console. The default implementation uses Python's standard library, with no runtime dependencies, native build or CLI/web extras. Start with bytes, choose your own payload format, and inspect messages with the included tools.
 
 C, C++ and Rust can use the optional native SDK. Both implementations share the documented DS01 protocol, so a Python sender can talk to a C++ or Rust receiver.
 
-**Early alpha:** API and protocol compatibility may change. Local verification covers macOS, and hosted Linux CI has passed. Current workflow status appears above. Mobile/ESP32 packaging, MATLAB and shared-memory transport are planned. No package has been published to PyPI. See [platform status](docs/platforms.md).
+**Early alpha:** API and protocol compatibility may change. Existing TCP checks have macOS and hosted Ubuntu evidence. The new shared-buffer implementation has local macOS checks; hosted Linux verification is pending. Mobile/ESP32 packaging remains planned; the MATLAB shared-buffer reader is source only and has not been built or run. No package has been published to PyPI. See [platform status](docs/platforms.md).
 
 ## For the small connections in your experiment
 
@@ -46,8 +48,9 @@ C, C++ and Rust can use the optional native SDK. Both implementations share the 
 | --- | --- |
 | Acquisition program → analysis script | Send a measurement or a bounded batch from C/C++/Rust to Python |
 | One script → another | Pass JSON metadata or agreed binary bytes over one persistent connection |
+| Local acquisition → analysis in another language | Share a named byte buffer; copy a checked range when a snapshot is needed |
 | Check an unfamiliar peer | Send a known payload with the CLI; inspect text, hex or base64 in the local console |
-| MATLAB ↔ instrument or ESP32 | Priority roadmap work; adapters and device validation are **not available yet** |
+| MATLAB reader or ESP32 peer | MATLAB reader source is unbuilt; ESP32 implementation and hardware validation remain planned |
 
 The promise is a short setup path, an understandable protocol and visible messages. You do not need a broker, generated schemas or a background service. The [research scope](docs/research.md) defines the intended workflows and limits; the [lab walkthrough](docs/lab-stream.md) sends simulated measurements and confirms they were processed.
 
@@ -133,19 +136,43 @@ A receiver uses `dirtyshare.listen(endpoint, timeout_ms=-1)` and `channel.recv()
 
 For another device, listen on `0.0.0.0` and connect to its LAN IPv4 address. DS01 TCP is plaintext and unauthenticated; use trusted peers or an appropriate secure channel. The browser bridge stays local. See [security](SECURITY.md).
 
+## Shared memory on one computer
+
+Create a fixed-size buffer, then let another program open the same name:
+
+```python
+from dirtyshare import SharedBuffer, unlink_shared
+
+with SharedBuffer.create("experiment_demo", size=1024) as buffer:
+    buffer.write(b"hello", offset=16)
+
+# This can run in another process under the same user.
+with SharedBuffer.open("experiment_demo") as buffer:
+    destination = bytearray(5)
+    buffer.read_into(destination, offset=16)
+    print(destination)  # bytearray(b'hello')
+
+# The owner removes the name after all peers finish.
+unlink_shared("experiment_demo")
+```
+
+`close()` and context-manager exit detach a mapping; they leave the named object available. Creation rejects an existing name. Each read/write copies bytes under a cross-process lock; `read_into()` reuses a caller buffer. Calls are individually synchronized, with no queue, notification or multi-call transaction. Death during a write can leave partial contents. The five-second default timeout bounds lock contention, not copying or total call duration.
+
+This API is for cooperating processes with the same user ID on macOS/Linux. It does not provide mobile or embedded shared-memory support. The [shared-memory guide](docs/shared-memory.md) covers ownership, limits and cross-language examples; the [format specification](docs/shared-memory-format.md) defines interoperability. The CLI and browser console continue to operate on TCP channels.
+
 ## Languages
 
 | Language | Entry point | State |
 | --- | --- | --- |
-| Python | [`dirtyshare`](bindings/python/dirtyshare), compatible `dshare` | Standard-library backend by default |
-| C | [`dshare.h`](include/dshare.h) | Optional native C99 implementation |
-| C++ | [`dshare.hpp`](include/dshare.hpp) | Native RAII wrapper |
-| Rust | [`dshare`](bindings/rust) | Safe wrapper over the C ABI |
-| MATLAB | MEX adapter | Planned |
+| Python | [`dirtyshare`](bindings/python/dirtyshare), compatible `dshare` | Standard-library TCP and shared-buffer APIs; optional native versions |
+| C | [`dshare.h`](include/dshare.h), [`dshare_shared.h`](include/dshare_shared.h) | Optional native C99 implementation |
+| C++ | [`dshare.hpp`](include/dshare.hpp), [`dshare_shared.hpp`](include/dshare_shared.hpp) | Native RAII wrappers |
+| Rust | [`dshare`](bindings/rust) | Safe wrappers over the C ABI |
+| MATLAB | [`getShared`](bindings/matlab) reader source | MEX source only; not built or run |
 | Swift | C module and convenience wrapper | Planned |
 | Kotlin | Android JNI adapter | Planned |
 
-Python can explicitly select `NativeChannel`, `native_connect` or `native_listen` after building the C library. `DSHARE_LIBRARY` selects that optional binary; it does not affect default Python channels. See [architecture and loading instructions](docs/architecture.md).
+Python can explicitly select `NativeChannel`, `native_connect`, `native_listen` or `NativeSharedBuffer` after building the C library. `DSHARE_LIBRARY` selects that optional binary; it does not affect default Python APIs. See [architecture and loading instructions](docs/architecture.md).
 
 ## Optional native SDK
 
@@ -157,7 +184,7 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-The native C API has four operations:
+The native TCP API has four operations:
 
 ```c
 ds_open(endpoint, role, max_message_bytes, timeout_ms, &channel);
@@ -177,6 +204,8 @@ cargo build --manifest-path bindings/rust/Cargo.toml --examples
 
 CMake installation exports `dshare::dshare` for `find_package(dshare CONFIG REQUIRED)`. The [architecture guide](docs/architecture.md) has complete build, linking and example commands. Python/CLI/web use does not require these native steps.
 
+The same native library also exposes the separate shared-buffer API in [`dshare_shared.h`](include/dshare_shared.h). See the [C, C++ and Rust shared-buffer examples](docs/shared-memory.md#native-examples).
+
 ## Protocol and naming
 
 Each TCP frame is `DS01` + a little-endian uint32 length + payload bytes. Implementations enforce configured bounds and preserve message boundaries. The [protocol specification](docs/protocol.md) and [standalone Python client](examples/python/protocol_client.py) describe independent interoperability.
@@ -187,13 +216,13 @@ DirtyShare is the confirmed project name; `dirtyshare` is its Python distributio
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for native, Python, CLI, web and installed-wheel checks. The [verification record](docs/verification.md) lists local checks, the successful Pages deployment, and the hosted Linux result. Local SVG badges distinguish tested work from planned targets; the CI badge tracks the live workflow status.
 
-Shared memory, typed-array helpers, Windows validation and mobile/embedded adapters are tracked in the [roadmap](docs/roadmap.md).
+Typed-array helpers, broader platform validation and mobile/embedded adapters are tracked in the [roadmap](docs/roadmap.md).
 
 The GitHub Pages landing page is built from [site/](site) with `python3 tools/build_site.py`. Its deployment and update workflow is documented in [GitHub Pages](docs/github-pages.md).
 
 ## Origins and license
 
-Inspired by [DirtyDataSharing](https://github.com/twerdster/DirtyDataSharing). This is an original implementation; its source is not copied from or relicensed out of that repository. Earlier benchmarks of that experiment are not performance measurements of DirtyShare. This library has not yet had its own throughput benchmark.
+Inspired by [DirtyDataSharing](https://github.com/twerdster/DirtyDataSharing), including its named offset-addressed shared bytes. This is an original implementation; its source is not copied from or relicensed out of that repository. The shared-memory format is new and is not binary-compatible with the old Boost/native-struct object. Earlier benchmarks of that experiment are not performance measurements of DirtyShare; no performance superiority is claimed.
 
 The official 🕺-inspired icon and [generation record](assets/branding) are preserved. Local badges can be refreshed with `python3 tools/update_badges.py` using [Shields.io](https://shields.io/).
 

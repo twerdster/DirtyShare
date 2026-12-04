@@ -16,3 +16,7 @@ path = "../../examples/rust/send.rs"
 [[example]]
 name = "receive"
 path = "../../examples/rust/receive.rs"
+
+[[example]]
+name = "shared_buffer"
+path = "../../examples/rust/shared_buffer.rs"

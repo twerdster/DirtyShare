@@ -42,6 +42,7 @@ cargo build --manifest-path bindings/rust/Cargo.toml --examples
 python3 tests/test_bindings.py
 python3 tests/test_protocol.py
 python3 tests/test_python_backend.py
+python3 tests/test_shared.py --native --c build/dshare_shared --cpp build/dshare_cpp_shared --rust bindings/rust/target/debug/examples/shared_buffer
 python3 tests/test_cli.py
 python3 tests/test_web.py
 python3 tests/test_install.py --wheel dist/dirtyshare-0.1.0.dev0-py3-none-any.whl
@@ -61,8 +62,16 @@ The `py3-none-any` wheel includes the pure Python runtime, CLI and browser asset
 
 ## Remaining evidence gaps
 
-Initial hosted Ubuntu CI passed the core, binding, CLI/web and installed-wheel checks on aa9410d. [CI run](https://github.com/twerdster/DirtyShare/actions/runs/47356718850). The macOS hosted job remained queued at handoff; macOS local verification above is complete. iOS, Android, ESP32, Windows, MATLAB, Swift/Kotlin packaging, shared-memory transport and typed array helpers remain planned. No PyPI package is published, and this library has not had a throughput/latency benchmark. Earlier DirtyDataSharing benchmarks do not measure this implementation.
+Initial hosted Ubuntu CI passed the core, binding, CLI/web and installed-wheel checks on aa9410d. [CI run](https://github.com/twerdster/DirtyShare/actions/runs/47356718850). The macOS hosted job remained queued at handoff; macOS local verification above is complete. iOS, Android, ESP32, Windows, verified MATLAB, Swift/Kotlin packaging and typed array helpers remain planned. No PyPI package is published. Named shared buffers and a new exploratory benchmark are recorded below. Earlier DirtyDataSharing benchmarks do not measure this implementation.
 
 ## GitHub Pages publication
 
 Five new site build/artifact checks passed. Desktop and 390px mobile browser checks verified examples, copy controls, UTF-8 frame encoding and the absence of horizontal overflow. [Pages run 47356718907](https://github.com/twerdster/DirtyShare/actions/runs/47356718907) successfully published aa9410d to [the live website](https://twerdster.github.io/DirtyShare/); public HTTP 200 and browser rendering were verified. A fresh temporary Python environment also installed the public GitHub URL and ran the installed CLI. The static website does not run the local Python console.
+
+## Named shared buffers
+
+The new local runtime matrix has **80 test methods**: 16 native core, 8 binding, 3 protocol, 16 default TCP, 7 CLI, 8 web, 17 shared-buffer and 5 installed-wheel. The shared suite uses both Python backends and actual C/C++/Rust helpers with zero skips when explicitly requested. It checks cross-process byte ranges, concurrent writes, metadata rejection, bounds/collisions, timeouts and process-death lock release, fork rejection, zero-initialization and explicit lifecycle. A test harness initially failed to clean up intentionally corrupted name metadata; the owned header is now restored before cleanup. Failure evidence was retained and the one residual test object recovered and unlinked.
+
+A clean CMake install/export C++11 consumer of dshare_shared.hpp passed create/write/read/size/close/unlink. A fresh installed wheel exchanged shared bytes between separate isolated Python processes without a native library. MATLAB reader MEX source has not been built or run in MATLAB. New macOS/Linux hosted results are pending; old TCP CI results cannot establish this addition.
+
+[Performance results](shared-memory-performance.md) and raw samples measure 36 completed cached-buffer Python handoff+ack trials. The original source's old benchmark remains separate. New source-checkout and installed-wheel tests establish behavior; benchmark results do not establish untested platforms.

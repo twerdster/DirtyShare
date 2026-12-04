@@ -78,6 +78,34 @@ print(dirtyshare.__version__)
                     frame.extend(part)
                 self.assertEqual(bytes(frame), b'DS01' + struct.pack('<I', 4) + b'\x00\xffhi')
 
+    @unittest.skipUnless(sys.platform == 'darwin' or sys.platform.startswith('linux'),
+                         'shared buffers require macOS or Linux')
+    def test_installed_shared_buffer_without_native_library(self):
+        script = """
+import os, subprocess, sys, uuid
+from dirtyshare import SharedBuffer
+name = 'installed_' + uuid.uuid4().hex
+owner = SharedBuffer.create(name, size=64)
+try:
+    owner.write(b'\\x00\\xfflab', offset=7)
+    peer = '''from dirtyshare import SharedBuffer
+import sys
+with SharedBuffer.open(sys.argv[1]) as shared:
+    assert shared.read(5, offset=7) == b'\\\\x00\\\\xfflab'
+    shared.write(b'ACK', offset=32)
+'''
+    subprocess.run([sys.executable, '-I', '-c', peer, name], check=True, timeout=5)
+    result = bytearray(3)
+    assert owner.read_into(result, offset=32) == 3
+    assert result == b'ACK'
+finally:
+    owner.close()
+    owner.unlink()
+"""
+        result = subprocess.run([str(self.python), '-I', '-c', script], cwd=self.work,
+                                env=self.environment, capture_output=True, timeout=12)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_installed_cli_receives_exact_binary(self):
         payload = b'\x00\xfffrom an external peer\x80'
         with socket.socket() as listener:

@@ -51,6 +51,8 @@ jobs:
         run: python3 tests/test_protocol.py
       - name: Test pure-Python backend
         run: python3 tests/test_python_backend.py
+      - name: Test shared-memory interoperability
+        run: python3 tests/test_shared.py --native --c build/dshare_shared --cpp build/dshare_cpp_shared --rust bindings/rust/target/debug/examples/shared_buffer
       - name: Test command line
         run: python3 tests/test_cli.py
       - name: Test local web bridge
